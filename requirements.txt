@@ -1,0 +1,16 @@
+# Tested with Python 3.12.14.
+# The platform's scientific/office Python usually provides these; install only
+# if the runtime is actually missing them and package installation is allowed.
+python-pptx>=0.6.21      # tested 1.0.2
+lxml>=4.9                # tested 6.1.3
+Pillow>=9                # tested 12.3.0
+
+# PDF parsing: pypdf is the fallback and is sufficient for the pipeline.
+pypdf>=4                 # tested 7.4.0
+# Preferred when available (better figure/table/page-render extraction).
+# PyMuPDF>=1.23
+
+# Additional material types used by parse_sources.py; optional if the case has
+# no DOCX/XLSX material.
+python-docx>=1.1
+openpyxl>=3.1
