@@ -33,10 +33,12 @@ route, data-integrity, dense-template and PDF-freshness paths:
   in v1 and remain.
 - **Local edit + charts**: `add_slide` forwards native `charts`; same-design target
   templates are accepted for the edit preservation audit; version/page diffs remain.
-- **Completeness**: narrative fallback fills all four parts when an outline only
-  supplies slides and flags `derived_from_slides`; new `constraint_audit`,
-  `source_coverage`, and page-gold checks for table/chart data, per-visual
-  citations and captions. Finalize auto-runs verify + whole-deck audit.
+- **Completeness and notes/time**: narrative fallback fills all four parts when an
+  outline only supplies slides and flags `derived_from_slides`; new
+  `constraint_audit`, `source_coverage`, and page-gold checks for table/chart data,
+  per-visual citations and captions. Speaker-note guidance now budgets notes by
+  `D/N` minutes per slide (2–4 sentences is only a minimum cue, not a target for a
+  fixed-duration talk). Finalize auto-runs verify + whole-deck audit.
 - **Usability**: compact `template_brief.md`; chart data-binding example;
   adapt-different-design and same-design edit fixtures; a changelog and a broader
   local validation suite.

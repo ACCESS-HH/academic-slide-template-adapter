@@ -59,7 +59,7 @@ python /skills/weekly-skill/scripts/intake.py \
 3. **有效字号下限**：`analyze_template.py` 记录 requested floors、模板 base 与 **effective = min(default, template base)**（默认标题 20 / 正文 14 / 说明 10）。12pt 密排模板在 v2 中保持 12pt，不再被默认 14pt 强行抬高；同时记录模板 base、请求值与实际使用值，便于复核。
 4. **版式/图注/PDF 修复**：图注高度从粗略字符估算改为词/CJK 感知估行（表头最小列宽 v1 已有），密集图表标签防重叠；重建后向 finalize 传入新 `--render-pdf` 时会重新登记，不再被旧渲染报告遮蔽（标题/正文去重与 PDF 换行匹配 v1 已有并保留）。
 5. **局部编辑与图表**：同设计目标模板进入 edit；`add_slide` 可将 `charts` 转为原生可编辑图表；源稿→最终页 diff、source v1 / edited v2 版本记录、未改页 raw-identical 统计齐全。
-6. **结果完整性**：当 outline 只有 slides 时，叙事四项会补全缺失部分并显式标记 `derived_from_slides`（v1 仅按 role 分桶，可能留下缺口）；新增 `constraint_audit`（受众/页数/时长与基于讲稿的讲话时间估算）、`source_coverage`、页面金标准的表格/图表数据、per-visual 引文、caption/source 与数字检查；契约字段逐项映射到顶层与 `output_contract`。
+6. **结果完整性与讲稿预算**：当 outline 只有 slides 时，叙事四项会补全缺失部分并显式标记 `derived_from_slides`（v1 仅按 role 分桶，可能留下缺口）；新增 `constraint_audit`（受众/页数/时长与基于讲稿的讲话时间估算）、`source_coverage`、页面金标准的表格/图表数据、per-visual 引文、caption/source 与数字检查；讲稿指导改为按 `D/N` 分钟/页分配（2–4 句只是最低 cue，不是固定时长演讲的目标）；契约字段逐项映射到顶层与 `output_contract`。
 7. **易用性和可复核**：`template_brief.md` 提供选版式所需紧凑事实；`finalize_result.py` 自动验证+全册审计；新增图表示例、不同设计 adapt 与同设计 edit 的本地夹具、`CHANGELOG`。
 
 ### 输入/输出、适用条件与边界

@@ -81,7 +81,8 @@ duration and a rough notes-based talk-time estimate). For the synthetic fixtures
 the speaker notes are short cues, so estimates are below target duration (e.g.
 2.09 min of notes for the 10-minute generation fixture). The audit is
 informational and stored, not a fabricated claim that the talk fits. `SKILL.md`
-tells the agent to budget notes by target duration; real case notes should be
+and `references/outline-schema.md` now tell the agent to budget notes by `D/N`
+minutes per slide (2–4 sentences is only a minimum cue); real case notes should be
 authored to fit. No `within_time_budget=true` was forged.
 
 ## Targeted v1 → v2 comparisons

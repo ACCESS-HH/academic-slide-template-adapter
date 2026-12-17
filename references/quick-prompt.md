@@ -46,8 +46,9 @@ final artifacts go under /app/output. The skill root is /skills/weekly-skill.
    source values; captions and source_loc are required. For unsupported native
    chart types, preserve a source image or record the limitation. Do not use
    picture-placeholder layouts unless you visually confirm the renderer does not
-   show a prompt. Speaker notes should fit the fixed duration; `constraint_audit`
-   reports a rough notes estimate.
+   show a prompt. Speaker notes should fit the fixed duration: budget roughly
+   `duration_min / content_slides` minutes per slide (2–4 sentences is only a
+   minimum cue); `constraint_audit` reports a rough notes estimate.
 
 4. Render a real preview with the runtime office tool; register it with
    render_preview.py. If no renderer exists, keep an honest partial result.

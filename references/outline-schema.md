@@ -76,7 +76,7 @@ For the **adapt** route, `intake.py`/`extract_deck.py` writes an `outline_from_d
 | `claim` | The one-sentence assertion the slide supports. Defaults to the title. Used for narrative/result structure and page gold standard. |
 | `subtitle` | Title/closing subtitle, author/venue, or audience/time context. |
 | `bullets` | List of strings, or objects `{text, level}`. Level 0 is top level; nested levels are supported. Keep each content slide to a handful of points. |
-| `notes` | Speaker notes. 2–4 natural sentences: what this slide does, what to emphasize, what it does not prove. Do not paste the bullets. The builder/finalizer may append `Evidence:` locators to notes. |
+| `notes` | Speaker notes. Write enough to cover the slide's share of the target duration (roughly `duration_min / content_slides` minutes; 2–4 sentences is only a minimum cue): what this slide does, what to emphasize, the transition, what it does not prove. Do not paste the bullets. The builder/finalizer may append `Evidence:` locators to notes. |
 | `evidence` | List of source mappings. **Required for every final slide.** |
 | `figures` | List of original source figures. See below. |
 | `tables` | List of native tables. See below. |
@@ -241,7 +241,7 @@ Evidence is checked against the actual source text. Quotes are matched with whit
 
 ### Speaker notes
 
-- Write 2–4 sentences of actual speaker guidance: what the audience should look at, why it matters, what to mention next, and any caveat.
+- Write actual speaker guidance, not just 2–4 short sentences: for each slide say what the audience should look at, why it matters, the transition, and any caveat. Budget enough content for its share of the fixed duration (roughly `duration_min / content_slides` minutes per slide; 2–4 sentences is only a minimum cue).
 - Do not repeat the bullet text verbatim. Verification warns when note/slide text overlap is high.
 - Include or rely on the evidence locators appended by the builder (`Evidence: ...`). The finalize speaker-note bundle includes evidence per slide.
 - For an audience mismatch (e.g. a review panel vs. graduate seminar), adjust depth and emphasis, not just vocabulary. Use the `audience` constraint.
