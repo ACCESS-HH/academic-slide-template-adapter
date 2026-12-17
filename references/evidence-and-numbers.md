@@ -47,7 +47,7 @@ A quote found in the source but not on the cited page is a warning; a quote not 
 
 ## How numbers are verified
 
-Visible slide text is scanned for numeric tokens. The checker:
+Visible slide text—including table cell text and native chart series values—is scanned for numeric tokens. The checker also reads back stored table rows and chart categories/series and compares them to the outline (`table_data`/`chart_data` failures), then checks per-visual source provenance (`visual_data_source`/`visual_data_citation`). It:
 
 1. removes slide-number/footer placeholders and citation-like labels (`Figure 1`, `Table 2`, `p.3`, `Section 3.2`) from the token context;
 2. extracts numbers and normalizes equivalent forms (commas, leading signs, trailing zeros, scientific notation values); case constraint numbers such as a 10-minute duration are accepted;
@@ -71,6 +71,7 @@ Warnings are advisory in `verify_deck.py` (they do not make the process exit 1),
 - Figures: cite the **caption** (e.g. `Figure 1 caption, p.3`) and include a quote such as `The Transformer - model architecture` or the full caption. This ties the visual to a source location. Use the original image path in the slide's `figures` object.
 - Tables: cite the table label/page and, for specific values, the source sentence or table row. If the slide's table is presenter-compiled, say so and cite every source row/page.
 - Do not use a figure/table label alone as the quote for a numeric claim. A label confirms identity, not values.
+- Every figure/table/chart needs a visible `caption` and a `source_loc`; `verify_deck.py` warns when a caption is missing or not found in the rendered slide, or when the source metadata is absent. Table rows and chart categories/series are compared to the outline; their numeric values are included in the source/citation checks.
 - If a figure cannot be extracted, drop it or replace the slide with a text/table treatment that cites the source. Do not generate a substitute curve/chart.
 
 ## Page-level and source-level uncertainty
@@ -93,7 +94,7 @@ Put these in `open_issues` in the outline and/or in the final result uncertainty
 
 - role, claim, title;
 - required evidence (locators/quotes) and required visuals (figures/tables);
-- acceptance checks: title present, notes present, evidence present, quotes verified, numeric tokens supported, figure/table counts;
+- acceptance checks: title present, notes present, evidence present, quotes verified, numeric tokens supported, figure/table/chart counts, actual table/chart data matches the outline, per-visual data is cited, and captions/source locators are present/rendered;
 - the per-slide verification status and speaker notes.
 
 This is the page-level standard a reviewer can use to audit the deck without re-deriving the plan. It is generated from the final deck and the outline; do not edit it to hide a failure.

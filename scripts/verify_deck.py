@@ -294,6 +294,155 @@ def _visible_text(slide_analysis: dict[str, Any]) -> str:
     return "\n".join(parts)
 
 
+def _norm_visual_text(text: Any) -> str:
+    return re.sub(r"\s+", " ", str(text or "")).strip()
+
+
+def _actual_tables(slide: Any) -> list[list[list[str]]]:
+    """Table cell values exactly as stored in the final deck."""
+    out: list[list[list[str]]] = []
+    if slide is None:
+        return out
+    try:
+        shapes = list(slide.shapes)
+    except Exception:
+        return out
+    for sh in shapes:
+        try:
+            if getattr(sh, "has_table", False) and sh.has_table:
+                rows = []
+                for row in sh.table.rows:
+                    rows.append([_norm_visual_text(cell.text) for cell in row.cells])
+                out.append(rows)
+        except Exception:
+            continue
+    return out
+
+
+def _actual_charts(slide: Any) -> list[dict[str, Any]]:
+    """Native chart data (categories + series values) as stored in the deck."""
+    out: list[dict[str, Any]] = []
+    if slide is None:
+        return out
+    try:
+        shapes = list(slide.shapes)
+    except Exception:
+        return out
+    for sh in shapes:
+        try:
+            if not (getattr(sh, "has_chart", False) and sh.has_chart):
+                continue
+            chart = sh.chart
+            cats: list[str] = []
+            series: list[dict[str, Any]] = []
+            for plot in chart.plots:
+                try:
+                    pc = [_norm_visual_text(c) for c in plot.categories]
+                    if pc and not cats:
+                        cats = pc
+                except Exception:
+                    pass
+                for ser in plot.series:
+                    vals: list[Any] = []
+                    for v in ser.values:
+                        try:
+                            vals.append(float(v))
+                        except Exception:
+                            vals.append(_norm_visual_text(v))
+                    series.append({"name": _norm_visual_text(getattr(ser, "name", "")),
+                                   "values": vals})
+            out.append({"categories": cats, "series": series})
+        except Exception:
+            continue
+    return out
+
+
+def _chart_value_text(slide: Any) -> str:
+    """Numeric chart values are visible data and must be covered by citations."""
+    vals: list[str] = []
+    for chart in _actual_charts(slide):
+        for ser in chart.get("series") or []:
+            for v in ser.get("values") or []:
+                if isinstance(v, float):
+                    vals.append("%g" % v)
+                else:
+                    vals.append(str(v))
+    return " ".join(vals)
+
+
+def _expected_table_rows(tab: Any) -> list[list[str]] | None:
+    if not isinstance(tab, dict):
+        return None
+    rows = tab.get("rows") or tab.get("data") or tab.get("values")
+    if not isinstance(rows, list) or not rows:
+        return None
+    out: list[list[str]] = []
+    for row in rows:
+        if isinstance(row, dict):
+            row = [row.get(k) for k in sorted(row.keys())]
+        if not isinstance(row, (list, tuple)):
+            return None
+        out.append([_norm_visual_text(c) for c in row])
+    return out
+
+
+def _expected_chart(ch: Any) -> dict[str, Any] | None:
+    if not isinstance(ch, dict):
+        return None
+    cats = [_norm_visual_text(x) for x in (ch.get("categories") or [])]
+    series = []
+    for s in ch.get("series") or []:
+        if not isinstance(s, dict):
+            continue
+        vals = []
+        for v in s.get("values") or []:
+            try:
+                vals.append(float(v))
+            except Exception:
+                vals.append(_norm_visual_text(v))
+        series.append({"name": _norm_visual_text(s.get("name")), "values": vals})
+    if not cats or not series:
+        return None
+    return {"categories": cats, "series": series}
+
+
+def _table_data_matches(expected: list[list[str]], actual: list[list[str]]) -> bool:
+    if len(expected) != len(actual):
+        return False
+    for er, ar in zip(expected, actual):
+        if len(er) != len(ar):
+            return False
+        if any(_norm_visual_text(a) != _norm_visual_text(b) for a, b in zip(er, ar)):
+            return False
+    return True
+
+
+def _values_match(a: Any, b: Any) -> bool:
+    try:
+        fa, fb = float(a), float(b)
+        return abs(fa - fb) <= max(1e-9, abs(fb) * 1e-7)
+    except Exception:
+        return _norm_visual_text(a) == _norm_visual_text(b)
+
+
+def _chart_data_matches(expected: dict[str, Any], actual: dict[str, Any]) -> bool:
+    ec, ac = expected.get("categories") or [], actual.get("categories") or []
+    if [ _norm_visual_text(x) for x in ec ] != [ _norm_visual_text(x) for x in ac ]:
+        return False
+    es, as_ = expected.get("series") or [], actual.get("series") or []
+    if len(es) != len(as_):
+        return False
+    for e, a in zip(es, as_):
+        if e.get("name") and _norm_visual_text(e.get("name")) != _norm_visual_text(a.get("name")):
+            return False
+        ev, av = e.get("values") or [], a.get("values") or []
+        if len(ev) != len(av):
+            return False
+        if any(not _values_match(x, y) for x, y in zip(ev, av)):
+            return False
+    return True
+
+
 def _jaccard(a: str, b: str) -> float:
     def toks(s: str) -> set[str]:
         s = s.casefold()
@@ -306,9 +455,20 @@ def _jaccard(a: str, b: str) -> float:
 
 def _slide_notes_core(notes: str) -> str:
     n = str(notes or "")
-    n = re.split(r"\n\s*Evidence:", n)[0]
-    n = re.split(r"\n\s*\[Q&A backup\]", n)[0]
+    n = re.split(r"\n\s*(?:Evidence:|\[evidence\])", n, flags=re.I)[0]
+    n = re.split(r"\n\s*\[Q&A backup\]", n, flags=re.I)[0]
     return n
+
+
+def _talk_time_minutes(notes_list: list[str]) -> float:
+    """Rough spoken length: 130 English words/min, 220 CJK chars/min."""
+    words = 0
+    cjk = 0
+    for notes in notes_list:
+        core = _slide_notes_core(notes)
+        words += len(re.findall(r"[A-Za-z][A-Za-z0-9'\-]*", core))
+        cjk += len(re.findall(r"[\u4e00-\u9fff]", core))
+    return round(words / 130.0 + cjk / 220.0, 2)
 
 
 def _template_digests(path: str | Path) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -488,6 +648,13 @@ def main() -> int:
         }
         title = str(s_info.get("title") or "").strip()
         notes = str(s_info.get("notes") or "").strip()
+        prs_slide = None
+        try:
+            prs_slide = prs.slides[i - 1] if prs is not None else None
+        except Exception:
+            prs_slide = None
+        actual_table_data = _actual_tables(prs_slide)
+        actual_chart_data = _actual_charts(prs_slide)
         if not title:
             add_check("slide_title", "fail", "slide %d has no title" % i, slide=i)
             slide_check["title_ok"] = False
@@ -549,6 +716,9 @@ def main() -> int:
         slide_check["evidence_checks"] = slide_ev_results
         # numeric token checks on visible slide text
         vis = _visible_text(s_info)
+        chart_num_text = _chart_value_text(prs_slide)
+        if chart_num_text:
+            vis = (vis + "\n" + chart_num_text).strip()
         clean = _clean_visible_text(vis)
         slide_tokens = _tokens(clean)
         supported = sorted(t for t in slide_tokens if (t in ev_tokens or t in cited_page_tokens or t in case_tokens))
@@ -607,6 +777,106 @@ def main() -> int:
             add_check("chart_placement", "fail" if not outline_derived else "warn",
                       "slide %d expects %d chart(s), found %d chart(s)" % (
                           i, o_info.get("expected_charts", 0), actual_charts), slide=i)
+        # ---- table/chart data binding: compare actual stored data to outline --
+        expected_table_specs = [t for t in (o_info.get("tables") or [])
+                                if isinstance(t, dict) and not t.get("missing")]
+        expected_table_rows = [r for r in (_expected_table_rows(t) for t in expected_table_specs) if r]
+        remaining_tables = list(actual_table_data)
+        table_verified = 0
+        table_mismatch = None
+        for ti, exp_rows in enumerate(expected_table_rows, 1):
+            match_at = None
+            for ai, act_rows in enumerate(remaining_tables):
+                if _table_data_matches(exp_rows, act_rows):
+                    match_at = ai
+                    break
+            if match_at is None:
+                table_mismatch = ("expected table %d (%d row(s)) did not match any stored table; "
+                                  "stored tables: %s" % (
+                                      ti, len(exp_rows),
+                                      [len(t) for t in remaining_tables]))
+                break
+            remaining_tables.pop(match_at)
+            table_verified += 1
+        slide_check["table_data"] = {"expected": len(expected_table_rows),
+                                     "verified": table_verified}
+        if table_mismatch:
+            add_check("table_data_mismatch", "fail",
+                      "slide %d table data differs from the outline: %s" % (i, table_mismatch), slide=i)
+        elif table_verified:
+            add_check("table_data", "pass",
+                      "slide %d stored table rows match the outline (%d table(s))" % (i, table_verified), slide=i)
+        expected_chart_specs = [c for c in (o_info.get("charts") or [])
+                                if isinstance(c, dict) and not c.get("missing")]
+        expected_charts = [c for c in (_expected_chart(c) for c in expected_chart_specs) if c]
+        remaining_charts = list(actual_chart_data)
+        chart_verified = 0
+        chart_mismatch = None
+        for ci, exp_chart in enumerate(expected_charts, 1):
+            match_at = None
+            for ai, act_chart in enumerate(remaining_charts):
+                if _chart_data_matches(exp_chart, act_chart):
+                    match_at = ai
+                    break
+            if match_at is None:
+                chart_mismatch = ("expected chart %d (%s series, %d categories) did not match any stored chart" % (
+                    ci, len(exp_chart.get("series") or []), len(exp_chart.get("categories") or [])))
+                break
+            remaining_charts.pop(match_at)
+            chart_verified += 1
+        slide_check["chart_data"] = {"expected": len(expected_charts),
+                                     "verified": chart_verified}
+        if chart_mismatch:
+            add_check("chart_data_mismatch", "fail",
+                      "slide %d native chart data differs from the outline: %s" % (i, chart_mismatch), slide=i)
+        elif chart_verified:
+            add_check("chart_data", "pass",
+                      "slide %d stored chart categories/series match the outline (%d chart(s))" % (
+                          i, chart_verified), slide=i)
+        # ---- source-level provenance for visual data --------------------------
+        visual_tokens: set[str] = set()
+        for rows in expected_table_rows:
+            visual_tokens |= _tokens(_clean_visible_text(" ".join(" ".join(r) for r in rows)))
+        for ch in expected_charts:
+            visual_tokens |= _tokens(_clean_visible_text(" ".join(ch.get("categories") or [])))
+            for ser in ch.get("series") or []:
+                visual_tokens |= _tokens(_clean_visible_text(" ".join(
+                    "%g" % v if isinstance(v, float) else str(v) for v in (ser.get("values") or []))))
+        if sources and visual_tokens:
+            cited_visual = ev_tokens | cited_page_tokens | case_tokens
+            uncited = sorted(t for t in visual_tokens if t not in cited_visual)
+            unsupported_visual = sorted(t for t in uncited if t not in source_all_tokens)
+            slide_check["visual_data_provenance"] = {
+                "tokens": len(visual_tokens), "uncited": uncited[:30],
+                "unsupported": unsupported_visual[:30],
+            }
+            if unsupported_visual:
+                add_check("visual_data_source", "warn",
+                          "slide %d table/chart value(s) not found in any source material: %s" % (
+                              i, ", ".join(unsupported_visual[:12])), slide=i,
+                          tokens=unsupported_visual[:30])
+            elif uncited:
+                add_check("visual_data_citation", "warn",
+                          "slide %d table/chart value(s) occur in source but not in the cited evidence/page: %s" % (
+                              i, ", ".join(uncited[:12])), slide=i, tokens=uncited[:30])
+        # ---- caption/source metadata and rendered caption checks -------------
+        vis_norm = _norm_visual_text(vis).casefold()
+        for label, key in (("figure", "figures"), ("table", "tables"), ("chart", "charts")):
+            for vi, item in enumerate(o_info.get(key) or [], 1):
+                if not isinstance(item, dict) or item.get("missing"):
+                    continue
+                cap = str(item.get("caption") or "").strip()
+                source_loc = str(item.get("source_loc") or item.get("source") or item.get("locator") or "").strip()
+                if not cap:
+                    add_check("visual_caption_missing", "warn",
+                              "slide %d %s %d has no caption" % (i, label, vi), slide=i)
+                elif _norm_visual_text(cap).casefold() not in vis_norm:
+                    add_check("caption_not_rendered", "warn",
+                              "slide %d %s %d caption was not found in rendered slide text" % (i, label, vi),
+                              slide=i)
+                if not source_loc:
+                    add_check("visual_source_loc_missing", "warn",
+                              "slide %d %s %d has no source_loc" % (i, label, vi), slide=i)
         # layout picture-placeholder risk
         lay = None
         try:
@@ -726,6 +996,41 @@ def main() -> int:
     else:
         add_check("render_preview", "warn",
                   "no render-report.json found; produce a PDF/PNG preview with the office/pdf renderer")
+    # ---- fixed audience/time constraint audit -----------------------------
+    try:
+        talk = _talk_time_minutes([str(s.get("notes") or "") for s in (deck_analysis.get("slides") or [])])
+        duration = constraints.get("duration_min") if isinstance(constraints, dict) else None
+        if duration is None and isinstance(constraints, dict):
+            duration = constraints.get("duration_minutes")
+        try:
+            duration = float(duration) if duration is not None else None
+        except Exception:
+            duration = None
+        ratio = (talk / duration) if (duration and duration > 0) else None
+        within = None
+        if ratio is not None:
+            within = 0.4 <= ratio <= 2.0
+            # Notes are often speaker cues, not a verbatim script, so this is
+            # an informative audit (also stored in result.constraint_audit)
+            # rather than a hard warning.
+            add_check("time_budget", "pass" if within else "info",
+                      "estimated talk time %.1f min for a %g-min target (ratio %.2f)" % (
+                          talk, duration, ratio),
+                      duration_min=duration, talk_time_est_min=talk)
+        report["constraint_audit"] = {
+            "audience": (constraints.get("audience") if isinstance(constraints, dict) else None),
+            "target_slides": target,
+            "max_slides": max_s,
+            "min_slides": min_s,
+            "slide_count": slide_count,
+            "duration_min": duration,
+            "talk_time_est_min": talk,
+            "talk_time_ratio": round(ratio, 2) if ratio is not None else None,
+            "within_time_budget": within,
+            "method": "notes word/CJK estimate: 130 English words/min + 220 CJK chars/min; evidence blocks excluded",
+        }
+    except Exception as exc:  # noqa: BLE001
+        report["constraint_audit"] = {"error": str(exc)}
     # ---- report assembly --------------------------------------------------
     counts = {"pass": 0, "warn": 0, "fail": 0}
     for ch in checks:

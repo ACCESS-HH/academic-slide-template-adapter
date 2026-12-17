@@ -357,6 +357,12 @@ def _check_text_shape(slide: Any, slide_no: int, sh: Any, findings: list[dict[st
                          "explicit size %.1fpt < %s floor %.1fpt: %r" % (sz, float_floor, floor,
                                                                           (r.text or "")[:40]))
     _check_run_overrides(tf.paragraphs, name, slide_no, findings, palette)
+    if cat == "title":
+        # _check_title() owns the title-specific line/overflow audit.  Do not
+        # count the title twice as a body overflow; a long title is reported as
+        # TITLE_TOO_LONG rather than as an apparent body-box error.
+        return {"shape": name, "category": cat, "base_pt": info["base_pt"],
+                "est": None, "floor": floor, "floor_category": float_floor}
     # overflow estimate
     bullet_indent = 18.0 if (info.get("is_placeholder") and cat == "body"
                              and info.get("placeholder_type") not in ("SUBTITLE",)) else 0.0

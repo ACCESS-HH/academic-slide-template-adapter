@@ -63,18 +63,23 @@ target-template vs starting-deck roles, analyzes presentations, parses
 materials, builds a target capability manifest, and writes:
 
 - `case_brief.md`: route, constraints, roles, template capabilities, materials,
-  captions/tables, warnings, next steps. **Read this first.**
-- `case-parsed.json`: normalized fields, `route_hint`, `route_evidence`,
-  `constraints`, `constraint_evidence`, `keyword_scan` (includes
-  `adapt_intent`), contract fields/spec, file roles, warnings.
+  captions/tables, warnings, next steps. **Read this first.** It also appends a
+  compact template quick-facts section.
+- `template_brief.md`: compact safe role mapping, effective floors, theme fonts,
+  sample chrome and anomalies; read this before the much larger manifest.
+- `case-parsed.json`: normalized fields, `route_hint`, `route_evidence`
+  (including `template_relation`), `constraints`, `constraint_evidence`,
+  `keyword_scan` (includes `adapt_intent`), contract fields/spec, file roles,
+  warnings.
 - `materials_index.json`: pages, headings, title/abstract, figure/table captions,
   embedded images, extracted tables, warnings.
 - `template_map.json`: all presentations and their target/starting roles,
   layouts, placeholders, themes and sizes.
 - `template_manifest.json`: **target capability manifest** — masters, layouts,
   real placeholder geometry/types, role→layout candidates, `role_preferred_safe`,
-  theme colors/fonts, master/layout text-size ladders, readability floors,
-  footer/date/slide-number chrome, anomalies, sample-slide layout summary.
+  theme colors/fonts, master/layout text-size ladders, requested/effective
+  readability floors (`min(default, template base)`), footer/date/slide-number
+  chrome, anomalies, sample-slide layout summary.
 - `deck_inventory.json`: detailed starting-deck inventory.
 - `outline_from_deck.json` and `source_deck_content.json` (+ `source_assets/`) for
   a starting deck: source content as an editable adaptation outline and a full
@@ -84,21 +89,37 @@ materials, builds a target capability manifest, and writes:
 
 ## Route classification
 
-The classifier uses presentation presence/roles plus wording. It records
-`edit_intent`, `generate_intent` and `adapt_intent` as hints.
+The classifier uses presentation presence/roles, template design relation and
+wording. It records `edit_intent`, `generate_intent` and `adapt_intent` as broad
+hints, plus two more precise route signals:
+
+- `migration_intent`: `adapt`, `migrate`, `reformat`, `restyle`, `redesign`,
+  `rebuild`, `convert`, `apply template`, `迁移`, `适配`, `套用`, `重建`, `改版`;
+- `local_edit_intent`: `local edit`, `retitle`, `replace`, `leave ... untouched`,
+  `add/remove slide`, `add chart`, `局部修改`, `只改`, `替换`, `插入`, `删除`, etc.
+
+For target template + starting deck it compares canonical master/layout/theme
+digests and records `template_relation` (`same_file`, `same_design`,
+`different_design`, `unknown`).
 
 | Inputs / wording | Route | Action |
 |---|---|---|
 | Target template + material, no starting deck | **generate** | Author an outline, build into the target template. |
-| Target template + starting deck (+ optional material) | **adapt** | Extract/edit the source outline and rebuild inside the target template. |
+| Target template + starting deck with a different master/layout/theme | **adapt** | Extract/edit the source outline and rebuild inside the target template. |
+| Target template + starting deck with the same design, but explicit migration wording | **adapt** | Follow the migration instruction; rebuild into the target template. |
+| Target template + starting deck already using that design, or the same file, with local-edit wording | **edit** | Use `edit_deck.py`; preserve untouched slides; target template remains an audit reference. |
 | Starting deck only, no target template, local-edit wording | **edit** | Use `edit_deck.py`; preserve untouched slides. |
 | Ambiguous | read `task.md` and decide | Record the decision in the outline. |
 
 `case-parsed.json` includes `route_evidence.presentation_files`, `.templates`,
-`.starting_decks`, `.ambiguous_presentations`, intent flags, instruction sources
-and a note. These are evidence for the decision, not a substitute for reading the
-instruction. For this challenge, a target template plus a starting deck is the
-adaptation route; do not preserve the source template.
+`.starting_decks`, `.ambiguous_presentations`, `.same_template_starting_file`,
+`.template_relation`, `.migration_intent_keywords`, `.local_edit_intent_keywords`,
+`.migration_terms`, `.local_edit_terms`, intent flags, instruction sources and a
+note. These are evidence for the decision, not a substitute for reading the
+instruction. A target template plus a **different-design** starting deck is the
+adaptation route; do not preserve the source template there. A same-design target
+is an edit reference only when the task asks for local changes; explicit
+adapt/migrate wording still means rebuild.
 
 ## Constraint handling
 
@@ -128,7 +149,7 @@ names) at top level or nested. `contract_fields()` accepts dict/list/string and
 - template manifest, layout mapping, template inheritance, consistency scan,
   font/image audit, page deviations;
 - page gold standard, template summary, fonts, page/version diff, artifacts;
-- Chinese equivalents.
+- constraint_audit, source_coverage/full-source coverage, and Chinese equivalents.
 
 Each contract field is written at top level and under `output_contract` as
 `{"value": ..., "null_reason": ...}`. Unmapped fields stay null with reasons;
@@ -204,8 +225,7 @@ important figure. Native charts are extracted as values, not screenshots.
   building; the target's masters/layouts/themes and sample chrome (footer, date,
   slide number placeholders actually used on sample slides) remain the style
   source.
-- A slide-bearing deck without a target template is the legacy edit source. Its
-  untouched slides are preserved only by `edit_deck.py`.
+- A slide-bearing deck without a target template, or with a same-design target template under local-edit wording, is an edit source. Its untouched slides are preserved only by `edit_deck.py`; with a different-design target, or explicit migration wording, it is adapt content.
 - A target template may have latent footer/slide-number placeholders that its
   sample slides do not use. The manifest reports both layout availability and
   sample-slide usage. The builder replays chrome only when sample slides use it;

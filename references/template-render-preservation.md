@@ -23,16 +23,17 @@ layout used, floors, size-ladder overrides, removed sample slides, chrome and a
 raw/canonical preservation comparison. `check_deck.py` independently compares the
 final package's masters/layouts/themes/theme and chrome against the target.
 
-Read `template_manifest.json` before authoring or editing an outline. It contains:
+Read `template_brief.md` (or the quick-facts section in `case_brief.md`) before
+authoring/editing an outline; open `template_manifest.json` for the full detail. It contains:
 
 - `layouts` with real placeholder geometry/types and master names;
 - `role_mapping` and `role_preferred_safe` (safe excludes picture-placeholder
   layouts; used by default);
 - `theme.primary` colors/fonts and all theme parts;
 - `text_style_ladders_pt` (master/body/title/other ladders and sample runs);
-- `readability_floors_pt` (default title 20, body 14, caption 10);
+- `readability_floors_pt` (effective `min(default, template base)`; defaults title 20, body 14, caption 10), plus requested floors and template bases;
 - `chrome` (layout availability and target sample-slide usage);
-- `anomalies` (no title, no body, no picture layout, style below floors,
+- `anomalies` (no title, no body, no picture layout, style below default floors,
   multiple masters, sample slides present).
 
 Use explicit `layout` names only from the manifest; otherwise let the builder
@@ -46,8 +47,11 @@ pick by role/content.
 - A separate slide-bearing deck in the adapt route is the **content source**.
   Its masters/layouts/themes are not copied into the output. The target template
   is the only visual style source.
-- A deck with slides and no target template, with local-edit wording, is the
-  legacy edit source; use `edit_deck.py` and preserve untouched slides.
+- A deck with slides and no target template, with local-edit wording, is a
+  first-class edit source; use `edit_deck.py` and preserve untouched slides.
+  If a target template is also supplied and already uses the same design (or is
+  the same file), the edit route remains correct and the target is the audit
+  reference; when the target design differs, use adapt.
 - A picture in a template master/layout is chrome, not case science.
 - If the target template is unreadable, the builder can fall back to default
   presentation style as a last resort and records a warning. Mark the result
@@ -100,8 +104,13 @@ layout risk. Do not ship a visible prompt.
   series values. Supported kinds: column, bar, line, pie, doughnut, area.
 - The builder uses the target theme defaults (no hardcoded font names/colors), adds
   title/axis titles/legend/data labels when supplied, and a caption below.
-- Values must be exact; do not invert or silently smooth data. `check_deck.py`
-  counts chart shapes; `verify_deck.py` checks expected chart placement.
+- Values must be exact; do not invert or silently smooth data. `verify_deck.py`
+  compares stored categories/series to the outline, includes chart values in
+  numeric/citation checks, and checks caption/source_loc. Dense multi-series or
+  many-category charts suppress data labels automatically to avoid overlap.
+- Every chart needs a visible caption and `source_loc`; values must be traceable to
+  cited evidence/pages or source tables. If values cannot be recovered, keep the
+  source image and report the limitation.
 - `extract_deck.py` extracts the first plot's categories/series and chart title/
   axis titles/legend. Multi-plot/combo/scatter/radar/bubble/stock charts are a
   known limitation; preserve a source visual as an image or report the gap.
@@ -109,11 +118,14 @@ layout risk. Do not ship a visible prompt.
 
 ## Capacity ladder and text fitting
 
-`build_deck.py` reads the manifest's floors and base text styles. It is
+`build_deck.py` reads the manifest's effective floors and base text styles. It is
 content-preserving by default:
 
-1. Estimate CJK-aware wrapped text height against the placeholder box.
-2. Shrink the title/body type ladder proportionally down to the readable floor.
+1. Estimate word/CJK-aware wrapped text height against the placeholder box
+   (including bullet indentation).
+2. Shrink the title/body type ladder proportionally down to the effective
+   readable floor (`min(default, template base)`; it never raises a dense
+   template's base).
 3. If still over, flag the page `needs_split` and record the ratio; do not silently
    remove bullets or shrink below the floor.
 4. A page with `needs_split` needs a split or a recorded content cut—do not ship
@@ -170,7 +182,7 @@ preservation (raw/canonical), existing sample slides removed and adaptations.
 The verifier compares final masters/layouts/themes with the target; the audit
 compares them independently. Keep the target style intact.
 
-### Edit (legacy local route)
+### Edit (local changes; same-design target optional)
 
 `edit_deck.py` writes a new PPTX with python-pptx, then merges original ZIP bytes
 back for untouched slides/rels/notes/masters/layouts/themes. The report records

@@ -8,7 +8,7 @@ The correct response to a limitation is a **specific, honest partial result** wi
 The scripts need `python-pptx`, `lxml`, and `Pillow`. Try the runtime's scientific-Python interpreter or activate its environment. `requirements.txt` lists the versions. If no interpreter has these packages, do not claim an editable deck was produced. Save what you can (intake evidence, source notes, a result skeleton) and report the missing dependency. Some runtimes provide `office-pptx`/`dsh-ppt` tools for editing; use them only if the instruction says so and verify the artifact with the office tool.
 
 ### `soffice` not found
-Use the runtime's office tool (`office_convert`/`office_render` or equivalent) to produce the PDF, then register it with `render_preview.py --pdf ...`. If no renderer exists at all, record `render_status: unavailable`; the result will be partial. Never create a fake PDF.
+Use the runtime's office tool (`office_convert`/`office_render` or equivalent) to produce the PDF, then register it with `render_preview.py --pdf ...`. If no renderer exists at all, record `render_status: unavailable`; the result will be partial. Never create a fake PDF. After a rebuild, pass the fresh `--render-pdf` to finalize; v2 re-registers a newer/different PDF instead of trusting a previous render report.
 
 ### `python` not found
 Try `python3`. The scripts are plain Python; any interpreter with the dependencies and the same working paths works.
@@ -19,8 +19,9 @@ Try `python3`. The scripts are plain Python; any interpreter with the dependenci
 - Do not invent page text from the paper title or prior knowledge.
 
 ### `template_manifest.json` missing or stale
-- Run `python /skills/weekly-skill/scripts/analyze_template.py <target.pptx> --out /app/work/template_manifest.json` or rerun intake.
+- Run `python /skills/weekly-skill/scripts/analyze_template.py <target.pptx> --out /app/work/template_manifest.json` or rerun intake. It also writes the compact `template_brief.md`.
 - Stale manifests cause wrong floor/chrome/layout advice. Check the manifest's `template.sha256` against the target template you pass to `build_deck.py`/`check_deck.py`; use one consistent target.
+- Effective floors are `min(default, template base)`; a manifest generated for a different target may use different floors/chrome.
 - If the target template cannot be opened, do not claim template compliance; record the fallback/limitation and mark partial.
 
 ### Model/path restrictions
@@ -66,7 +67,7 @@ Use the source label/page/table/figure from the actual material. Do not invent a
 Do not fill with invented data, fake logos, decorative generated charts, or generic stock text. Use whitespace, a meaningful quote, or a smaller visual. The task penalizes inauthentic content more than empty space.
 
 ### Bullets overflow / title too long
-- The builder runs a content-preserving ladder: shrink to the manifest floors, then flag `needs_split`. It does not silently trim evidence text.
+- The builder runs a content-preserving ladder: shrink to the manifest's effective floors (`min(default, template base)`), then flag `needs_split`. It does not silently trim evidence text and does not force a dense template's base upward.
 - Shorten bullets, split slides, reduce text, or move detail to notes. Record cuts in `decisions`.
 - Use action titles with a result/claim; avoid paragraphs in the title placeholder. Titles should fit in about two lines.
 - The verifier warns over five bullets and high notes/slide overlap; `check_deck.py` independently estimates overflow and title length. Visual inspection catches font metrics.
@@ -89,8 +90,8 @@ Do not fill with invented data, fake logos, decorative generated charts, or gene
 ## Adapt-route problems
 
 ### Source content extracted, but target template ignored
-- Re-read the route. A target template plus a starting deck is **adapt**, not edit.
-- Do not run `edit_deck.py` on the source when a target template is present; use `build_deck.py --template <target>` with an outline derived from `outline_from_deck.json`.
+- Re-read the route and `case-parsed.json` `route_evidence` (`template_relation`, `migration_terms`, `local_edit_terms`). A target template plus a starting deck with a **different** design is **adapt**; a same-design target plus explicit migration wording is also **adapt**; a same-design target plus local-edit wording is **edit**.
+- Do not run `edit_deck.py` on a different-design source when a target template is present; use `build_deck.py --template <target>` with an outline derived from `outline_from_deck.json`.
 - Check `template_inheritance` in `consistency_scan.json`/`result.json`: target layouts/masters/themes must be preserved and all final slides must use target layouts. If source layouts leaked, rebuild from the target.
 
 ### Extraction has fewer slides than case target
@@ -126,8 +127,12 @@ Do not fill with invented data, fake logos, decorative generated charts, or gene
 - `LAYOUT_NOT_IN_TEMPLATE`/`MISSING_TARGET_LAYOUT`/`EXTRA_LAYOUT`/`EXTRA_MASTER`/`TEMPLATE_PART_MISSING`: rebuild from the actual target template; do not rewrite XML by hand. `THEME_MISMATCH`/`SLIDE_SIZE_MISMATCH` mean the wrong template or theme was used.
 - `TITLE_POSITION_DRIFT`: use consistent target layouts/placeholders; do not move title shapes manually.
 - `PDF_PAGE_MISMATCH`/`PDF_IMAGES_MISSING`/`PDF_IMAGE_COUNT_DIFF`/`PDF_TITLE_MISSING`/`PDF_EMPTY_PAGE`: re-export with the real office renderer and inspect the PDF; check fonts/glyphs and image relationships. Vector charts/tables may explain some image-count differences; do not assume missing images.
-- `PDF_PLACEHOLDER_PROMPT`: rebuild with a non-picture layout; never ship the prompt.
+- `PDF_PLACEHOLDER_PROMPT`: rebuild with a non-picture layout; never ship the prompt. `PDF_TITLE_MISSING` must account for titles that wrap; v2 normalizes title whitespace before matching.
 - `THEME_FONT_NOT_IN_PDF`: check font availability/substitution with the supplied font tool; if the theme font is unavailable, record the limitation and avoid claiming font preservation. Do not silently swap fonts.
+- `table_data_mismatch`/`chart_data_mismatch`: the stored table rows or chart categories/series differ from the outline. Rebuild from the final outline; do not hand-edit chart XML unless you also rebuild the outline and verify the data.
+- `visual_data_source`/`visual_data_citation`: a table/chart value is not in any source or not tied to the cited evidence/page. Add a verbatim quote/page, correct the value, label a presenter-compiled derivation honestly, or remove it.
+- `visual_caption_missing`/`caption_not_rendered`/`visual_source_loc_missing`: add a real caption/source_loc; ensure the builder rendered it. Do not rely on the chart title alone as the source citation.
+- `time_budget`/`constraint_audit`: notes may be cues; if far under the fixed duration, add substantive speaker notes (not slide padding). This is informational, not a fake timing proof.
 
 ## Edit-route problems
 
@@ -146,6 +151,12 @@ Fill evidence for every final slide, including untouched ones. Use the source pa
 
 ### Template preservation failed
 Do not edit master/layout/theme XML manually. Use `build_deck.py`/`edit_deck.py`. If the verifier reports a hard preservation failure, report it and do not claim template compliance. `edit_deck.py`'s raw merge should preserve untouched parts; if it fell back to a plain python-pptx save, read `edit_report.warnings` and report the loss.
+
+### Target template + starting deck: edit or adapt?
+- If `intake` reports `template_relation: same_design` (or `same_file`) and the wording asks for local changes (`retitle/replace/leave untouched/add chart`), use `edit_deck.py`; the target template remains the final audit reference and untouched slides stay byte-identical.
+- If the target design differs, use adapt (`build_deck.py --template target`). If the task explicitly says adapt/migrate/reformat/rebuild, use adapt even when the designs match; do not downgrade a migration instruction to a local edit.
+- Check `route_evidence.migration_terms` and `.local_edit_terms`; the broad `edit_intent`/`adapt_intent` flags overlap by design (adapt/reformat are in both), so use the precise terms and the actual task wording.
+- A target `template_manifest` is produced for the target audit in either case. If a same-design target edit yields missing template fields, ensure `case-parsed.json` records the template and that finalize can resolve it from `route_evidence.templates`.
 
 ### Version diff needed
 `finalize_result.py` creates `page_diff.json` (source-vs-final text diff for edit routes) and copies `version_diff.json`/`edit_report.json`. If you run finalize before editing, rerun it after. Use `page_diff.py` explicitly for any two decks if needed.

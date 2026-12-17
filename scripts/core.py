@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Iterable, Iterator
 
 SKILL_NAME = "academic-slide-template-adapter"
-SKILL_VERSION = "1.0.0"
+SKILL_VERSION = "2.0.0"
 
 DOC_EXTS = {
     ".pdf", ".pptx", ".potx", ".docx", ".md", ".txt", ".tex", ".csv",
@@ -59,6 +59,33 @@ GENERATE_INTENT_RE = re.compile(
 ADAPT_INTENT_RE = re.compile(
     r"(模板|母版|版式|套用|迁移|适配|换模板|改版|template|master\s+layout|layout|"
     r"adapt|migrate|restyle|reformat|redesign)",
+    re.IGNORECASE,
+)
+# The broad intent regexes above overlap (e.g. "adapt" is in EDIT_INTENT_RE and
+# every mention of "template" is in ADAPT_INTENT_RE).  Route decisions use these
+# two more precise signals instead:
+#   * migration = move/rebuild the deck into a target template;
+#   * local edit = change specific slides while leaving others untouched.
+# A same-design target + starting deck is only an edit when the instruction asks
+# for local changes; an explicit migration/adaptation verb still means rebuild.
+MIGRATION_INTENT_RE = re.compile(
+    r"(迁移|适配|套用|套进|套到|换成.{0,8}模板|按.{0,8}模板.{0,8}(?:重排|重做|重建)|"
+    r"重建|改版|"
+    r"\b(?:adapt|migrate|reformat|restyle|redesign|rebuild|convert|transfer)\b|"
+    r"apply\s+(?:the\s+)?(?:target\s+)?template|"
+    r"(?:move|transform|convert)\s+.{0,80}?\binto\s+(?:the\s+)?(?:target\s+)?template)",
+    re.IGNORECASE,
+)
+LOCAL_EDIT_INTENT_RE = re.compile(
+    r"(局部|只改|仅改|修改|编辑|改写|压缩|扩写|替换|插入|增加|删除|重排|"
+    r"保留.{0,10}(?:其余|其他|未改|不动)|只动|不动|"
+    r"leave\s+.{0,50}?\b(?:untouched|unchanged|as\s+is)\b|"
+    r"preserve\s+.{0,50}?\b(?:untouched|unchanged)\b|"
+    r"keep\s+.{0,50}?\b(?:untouched|unchanged|as\s+is)\b|"
+    r"local\s*(?:edit|change|revision|modification)|"
+    r"\b(?:edit|revise|modify|retitle|rewrite|replace|compress|shorten|expand|update|insert|delete|reorder)\b|"
+    r"\b(?:add|remove)\s+(?:a\s+)?(?:slide|chart|table|figure|page)\b|"
+    r"only\s+(?:change|edit|modify))",
     re.IGNORECASE,
 )
 

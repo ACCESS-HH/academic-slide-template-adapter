@@ -124,7 +124,7 @@ Evidence is checked against the actual source text. Quotes are matched with whit
 ```
 
 - `image` is required and must be an existing **raster** file. Use the path from the material caption's `region_image` or a specific `embedded_images` entry. `paper_ref`/`label` is not a substitute for the image; use the actual path. `region_image` is the best default for figures with vector artwork; a specific embedded image may be better for a subfigure.
-- `caption`: write the source caption (or a faithful short form) and keep the figure label. The builder includes it under the figure; the evidence object should also cite the caption.
+- `caption`: write the source caption (or a faithful short form) and keep the figure label. The builder includes it under the figure; the evidence object should also cite the caption. `verify_deck.py` warns if a visual caption is missing or not found in the rendered slide text.
 - `source_loc`, `page`: location metadata used in captions/evidence. Keep them aligned with the actual figure.
 - `alt`: accessible alternative text.
 - Set `missing: true` only to record a figure you could not extract; the builder will not invent it. Prefer dropping the visual or marking it explicitly rather than shipping a placeholder. If the visual cannot be extracted, record the limitation in `open_issues` and in the affected slide's notes/evidence.
@@ -150,6 +150,7 @@ Evidence is checked against the actual source text. Quotes are matched with whit
 - Keep numbers exactly as in the source. If the values are compiled across sources, say so in the caption (`presenter-compiled from ...`) and cite every source.
 - If a paper table is an image/vector region without reliable extracted rows, use a figure with the original table image and cite the table label/page, or use a native table only with values you have actually verified. Do not guess values from a blurry image.
 - Use a compact table: many rows/columns will be shrunk to fit. Prefer a few key rows or split across slides.
+- The stored table cells are compared against the outline's rows; numeric cells and table values are included in the source/citation checks. Keep `caption` and `source_loc` on every table.
 
 ### Chart objects
 
@@ -175,8 +176,8 @@ Evidence is checked against the actual source text. Quotes are matched with whit
 - `kind`: `column`, `bar`, `line`, `pie`, `doughnut`, `area`. Scatter, radar, bubble and stock are flagged unsupported by the extractor/builder; preserve them as an image or record the limitation.
 - `categories` must align by index with each series' `values`. Values must be the real source values; do not round or invert axes silently.
 - `title`, `x_title`, `y_title`, `legend`, `data_labels` are optional; captions and `source_loc` follow the same rules as figures/tables.
-- The builder creates a native editable chart using the target theme defaults (no hardcoded font names/colors) and a caption below; `check_deck.py` counts charts and `verify_deck.py` checks expected chart placement.
-- `extract_deck.py` currently extracts the first plot's categories/series and the chart's title/axis titles/legend. Inspect the source chart before trusting a complex multi-plot/combo chart.
+- The builder creates a native editable chart using the target theme defaults (no hardcoded font names/colors) and a caption below. `verify_deck.py` compares the **stored** categories/series against this outline, includes chart values in numeric/citation checks, and warns on missing/unrendered captions. Dense multi-series or many-category charts have data labels suppressed automatically to avoid overlap (recorded in the assembly report).
+- `extract_deck.py` extracts the first plot's categories/series and the chart's title/axis titles/legend. Inspect the source chart before trusting a complex multi-plot/combo chart. If chart values cannot be recovered, preserve the source image and record the limitation instead of inventing values.
 
 ### Two-column slides
 
@@ -215,17 +216,18 @@ Evidence is checked against the actual source text. Quotes are matched with whit
 
 - Every slide needs at least one evidence object. For a claim-heavy slide, one per major claim or figure/table is better.
 - Verify each numeric claim against the cited page/quote. Do not round 28.4 to 28, do not turn 10^-9 into 10^-8, and do not add percentages that are not in the source.
-- Numeric tokens in visible slide text are checked against cited evidence/pages and the source. Tokens that appear only in a caption or metadata can still be flagged if they are not tied to a citation; include a source locator or remove the unsupported number.
+- Numeric tokens in visible slide text—including table cells and chart values—are checked against cited evidence/pages and the source. The verifier also compares actual stored table rows and chart categories/series against this outline and reports per-visual values that are uncited or absent from the source. Tokens that appear only in a caption or metadata can still be flagged; include a source locator or remove the unsupported number.
+- Give every evidence item a meaningful `locator` and `supports`; for paginated sources include `page` when it is known. A locator-only item is a weaker reference and should not substitute for a numeric quote.
 - Use exact units, symbols, and notation. If the source uses "28.4 BLEU" use that form. For a value extracted with unusual notation (e.g. `10−9` in PDF text), copy the source notation or verify the equivalence; the verifier may flag a non-identical token.
 - Never invent a citation, figure label, or page number. If a page number is uncertain, use a section/figure/table locator and record the uncertainty; do not guess.
 - If evidence cannot be found for a slide, cut the claim or mark it as presenter framing with no scientific evidence. A missing evidence mapping fails verification.
 
 ### Template and layout
 
-- Read `template_manifest.json` before writing layout hints. It contains real layouts, placeholder geometry/types, role→layout candidates, `role_preferred_safe`, theme fonts/colors, font ladders, readability floors, chrome and anomalies.
+- Read `template_brief.md` (or the compact facts appended to `case_brief.md`) before writing layout hints; open the full `template_manifest.json` only for detailed font ladders/geometry. It contains real layouts, placeholder geometry/types, role→layout candidates, `role_preferred_safe`, theme fonts/colors, font ladders, chrome and anomalies.
 - Use `role_preferred_safe` for default layout choices: those candidates avoid PICTURE placeholders, which some office renderers draw placeholder prompts on. `role_mapping` lists picture layouts for reference; use one only if you verify the rendered PDF does not show prompts.
 - Do not set font names or RGB colors. Use target placeholders/theme; the builder writes only explicit sizes through the ladder. Scene/section/title/cover/closing roles should map to target layouts, not a fixed Office theme.
-- Respect the manifest floors (default title 20pt, body 14pt, caption 10pt; table text at least the caption floor). The builder shrinks the template type ladder to fit, and flags `needs_split` when content still overflows; split the page or cut content with a recorded decision rather than going below the floors.
+- Respect the manifest's **effective** floors: `min(default, template base)` per category (defaults title 20pt, body 14pt, caption 10pt; table text at least the caption floor). A dense template's own base is never forced upward. The builder shrinks the template type ladder to fit, and flags `needs_split` when content still overflows; split the page or cut content with a recorded decision rather than going below the effective floors.
 - The case's `target_slides` is binding. The builder will not fabricate filler; add real sourced pages and verify the count. Target template sample slides are removed; target masters/layouts/themes remain.
 - If the target template's sample slides use footer/date/slide-number chrome, the builder captures and replays it; `check_deck.py` verifies it. If the target has no sample chrome, do not invent footer text.
 
@@ -243,6 +245,7 @@ Evidence is checked against the actual source text. Quotes are matched with whit
 - Do not repeat the bullet text verbatim. Verification warns when note/slide text overlap is high.
 - Include or rely on the evidence locators appended by the builder (`Evidence: ...`). The finalize speaker-note bundle includes evidence per slide.
 - For an audience mismatch (e.g. a review panel vs. graduate seminar), adjust depth and emphasis, not just vocabulary. Use the `audience` constraint.
+- Budget notes to the fixed duration: for `D` minutes and `N` content slides, aim for roughly `D/N` minutes of talk per slide. `constraint_audit` reports a rough 130-English-words/min + 220-CJK-chars/min estimate; it is informative because notes are often cues, but large gaps should be addressed with substantive notes.
 
 ### Cut and uncertainty log
 

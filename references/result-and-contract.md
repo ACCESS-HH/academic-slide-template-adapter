@@ -14,7 +14,9 @@ The runtime requires `/app/output/result.json` with every original `output_contr
 | `route` | `generate`, `adapt`, or `edit`. |
 | `title` | Deck title when identifiable. |
 | `constraints` | Effective slide/time/audience constraints. |
+| `constraint_audit` | Audience, target/min/max slides, duration, rough notes-based talk-time estimate and `within_time_budget` (informative; notes may be cues). |
 | `sources` | Input materials/template/starting deck: path, sha256, role, kind. |
+| `source_coverage` | Slides with evidence, evidence-item count, narrative keys/complete flag, source files and a coverage note. |
 | `uncertainty` | Specific unresolved limitations and blockers. |
 | `changes` | Step/change/why records from plan, assemble, edit, render, finalize. |
 | `decisions` | Outline-level cuts/choices. |
@@ -28,7 +30,7 @@ The runtime requires `/app/output/result.json` with every original `output_contr
 | `speaker_notes_path` | `/app/output/speaker_notes.md`. |
 | `rendered_preview` / `render_preview` | `/app/output/render/deck.pdf` when produced. |
 | `render` | Render status, page count, fonts, issues (summary; full report separate). |
-| `narrative_summary` / `narrative` | Problem/method/results/limitations summary. |
+| `narrative_summary` / `narrative` | Problem/method/results/limitations summary. If the outline has only slides, missing parts are derived from page roles/claims and flagged `derived_from_slides`; a missing limitation entry becomes an explicit statement rather than an invented finding. |
 | `verification` / `quality_checks` | Verification summary; full report at `/app/output/verification.json`. |
 | `template` | Target/source-deck path/hash, preservation, verification comparison, manifest, target-template inheritance. |
 | `fonts` | Declared/PDF fonts and declared-not-seen heuristic. |
@@ -40,7 +42,7 @@ The runtime requires `/app/output/result.json` with every original `output_contr
 | `image_audit` | Per-picture source/displayed aspect, crop and distortion details. |
 | `page_deviations` | Per-page source-vs-final (adapt/edit) or plan-vs-final (generate) deviations with path and slide list. |
 | `target_template` / `source_deck` / `source_deck_content` | Identified inputs and extraction report paths (when applicable). |
-| `page_gold_standard` | Per-slide acceptance/gold-standard list. |
+| `page_gold_standard` | Per-slide acceptance/gold-standard list, including actual table/chart data match, per-visual citation, caption/source and numeric checks when verification is available. |
 | `page_diff` / `page_diff_summary` | Per-page reconciliation or source-vs-final diff. |
 | `version_diff` | Edit script's version diff, when present. |
 | `artifacts` | Map of all produced artifacts. |
@@ -65,7 +67,7 @@ For every original contract field `F`, finalize:
 2. writes it at `result[F]`;
 3. writes `result.output_contract[F] = {"value": ..., "null_reason": ...}`.
 
-If no defensible value exists, `result[F]` is `null`, and `null_reasons[F]` plus `unanswered` explain why. Never fill a field with a placeholder or guessed value. The mapping recognizes common names/descriptions for deck path, slide count, title, case id, status/route, evidence map, speaker notes, preview, narrative, sources, uncertainty, changes, decisions, versions, template, template manifest, layout mapping, template inheritance, consistency/format audit, font audit, image audit, page deviations, verification, gold standard, artifacts, outline, page/version diff, constraints, and their Chinese equivalents.
+If no defensible value exists, `result[F]` is `null`, and `null_reasons[F]` plus `unanswered` explain why. Never fill a field with a placeholder or guessed value. The mapping recognizes common names/descriptions for deck path, slide count, title, case id, status/route, evidence map, speaker notes, preview, narrative, sources, source/full-source coverage, uncertainty, changes, decisions, versions, template, template manifest, layout mapping, template inheritance, consistency/format audit, font audit, image audit, page deviations, verification, gold standard, artifacts, outline, page/version diff, constraints, constraint/time audit, and their Chinese equivalents.
 
 If the case has an unusual field that is clearly identifiable but unmapped, you may add that field to `result.json` after finalize using the actual value, then rerun `check_result.py`. Keep the null-with-reason behavior for fields that are genuinely undetermined.
 

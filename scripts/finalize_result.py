@@ -226,15 +226,34 @@ def _build_page_map(analysis: dict[str, Any], slides: list[dict[str, Any]]) -> l
 
 
 def _derive_narrative(outline_doc: dict[str, Any] | None, pages: list[dict[str, Any]]) -> dict[str, Any]:
+    """Return the four-part spine, filling missing parts from slide roles/order.
+
+    The agent should author the narrative.  If an adapt/edit outline only supplies
+    slides, we still return a complete (and explicitly marked) derived summary
+    instead of null/partial fields; the limitation entry says when none was
+    supplied rather than inventing one.
+    """
+    out: dict[str, Any] = {}
     if isinstance(outline_doc, dict):
         n = outline_doc.get("narrative")
-        if isinstance(n, dict) and n:
-            return n
+        if isinstance(n, dict):
+            out.update({k: v for k, v in n.items() if v})
         for key in ("problem", "method", "results", "limitations"):
-            if outline_doc.get(key):
-                # build a minimal narrative from top-level fields
-                return {k: outline_doc.get(k) for k in ("problem", "method", "results", "limitations") if outline_doc.get(k)}
-    # Derive a conservative narrative from the page claims.
+            if not out.get(key) and outline_doc.get(key):
+                out[key] = outline_doc.get(key)
+    derived = False
+
+    def add(key: str, ps: list[dict[str, Any]]) -> None:
+        nonlocal derived
+        if out.get(key) or not ps:
+            return
+        text = " ".join(str(p.get("claim") or p.get("title") or "") for p in ps).strip()
+        if not text:
+            return
+        out[key] = {"statement": text,
+                    "evidence": [e for p in ps for e in (p.get("evidence") or [])]}
+        derived = True
+
     buckets: dict[str, list[dict[str, Any]]] = {"problem": [], "method": [], "results": [], "limitations": []}
     for p in pages:
         r = str(p.get("role") or "").casefold()
@@ -249,17 +268,25 @@ def _derive_narrative(outline_doc: dict[str, Any] | None, pages: list[dict[str, 
         else:
             continue
         buckets[bucket].append(p)
-    out: dict[str, Any] = {"derived_from_slides": True}
-    for k, ps in buckets.items():
-        if ps:
-            out[k] = {"statement": " ".join(str(p.get("claim") or p.get("title") or "") for p in ps).strip(),
-                      "evidence": [e for p in ps for e in (p.get("evidence") or [])]}
-    if not any(k in out for k in ("problem", "method", "results", "limitations")):
-        # last resort: use the first content slide as the spine
-        for p in pages[1:]:
-            if p.get("claim"):
-                out["summary"] = {"statement": p["claim"], "evidence": p.get("evidence") or []}
-                break
+    for key, ps in buckets.items():
+        add(key, ps)
+
+    content = [p for p in pages[1:] if (p.get("claim") or p.get("title"))]
+    if content:
+        add("problem", [content[0]])
+        if len(content) > 1:
+            add("method", [content[1]])
+        result_candidates = [p for p in content
+                             if str(p.get("role") or "").casefold() in ("figure", "table", "result", "results", "data")]
+        add("results", result_candidates or content[-1:])
+    if not out.get("limitations"):
+        out["limitations"] = {
+            "statement": "No explicit limitations section was supplied by the outline; presenter-inferred limitations and source uncertainties are recorded in uncertainty.",
+            "evidence": [],
+        }
+        derived = True
+    if derived:
+        out["derived_from_slides"] = True
     return out
 
 
@@ -528,7 +555,9 @@ def _map_contract_field(field: str, desc: str, ctx: dict[str, Any]) -> tuple[Any
     if fn in ("sourcedeck", "source_deck", "sourcefile", "inputdeck") or (
             "source" in fn and "deck" in fn):
         return ret(ctx.get("source_deck"), "source deck path not available")
-    # sources
+    # sources / coverage
+    if ("sourcecoverage" in fn or "fullsource" in fn or "coverage" in fn) and "source" in fn:
+        return ret(ctx.get("source_coverage"), "source coverage summary not available")
     if "source" in fn or "provenance" in fn or "reference" in fn or "citation" in fn or fn in ("来源", "文献"):
         return ret(ctx.get("sources"), "no sources listed")
     # slide count
@@ -551,7 +580,9 @@ def _map_contract_field(field: str, desc: str, ctx: dict[str, Any]) -> tuple[Any
         if path_suffix and ctx.get("gold_path"):
             return ret(ctx["gold_path"], "gold standard file not written")
         return ret(ctx.get("page_gold_standard"), "page gold standard not available")
-    # constraints
+    # constraints / time budget
+    if "constraintaudit" in fn or "timebudget" in fn or "talktime" in fn or "durationaudit" in fn:
+        return ret(ctx.get("constraint_audit"), "constraint/time audit not available")
     if "constraint" in fn or "约束" in fn:
         return ret(ctx.get("constraints"), "constraints not available")
     # artifacts
@@ -738,6 +769,16 @@ def main() -> int:
         need_render = True
         if isinstance(render_report, dict) and render_report.get("pdf") and Path(str(render_report.get("pdf"))).is_file() and render_report.get("render_status") in ("ok", "ok_with_issues"):
             need_render = False
+            # An explicitly supplied PDF is newer/authoritative: re-register it
+            # instead of letting a previous render report mask a fresh export.
+            if args.render_pdf and Path(args.render_pdf).is_file():
+                try:
+                    given = Path(args.render_pdf).resolve()
+                    existing = Path(str(render_report.get("pdf"))).resolve()
+                    if given != existing or given.stat().st_mtime > existing.stat().st_mtime + 1:
+                        need_render = True
+                except Exception:
+                    need_render = True
         if need_render:
             # find a PDF already produced by the container office tool
             pdf_candidates = []
@@ -828,6 +869,19 @@ def main() -> int:
                 constraints[k] = case_data[k]
     # ---- sources/template/verification/render summaries -------------------
     sources = _collect_sources(case_parsed, materials_index, prev_result, deck_path, edit_report)
+    narrative_keys_present = [k for k in ("problem", "method", "results", "limitations")
+                              if isinstance(narrative, dict) and narrative.get(k)]
+    source_coverage = {
+        "slides_total": slide_count,
+        "slides_with_evidence": sum(1 for p in pages if p.get("evidence")),
+        "evidence_items": sum(len(p.get("evidence") or []) for p in pages),
+        "narrative_keys_present": narrative_keys_present,
+        "narrative_complete": len(narrative_keys_present) == 4,
+        "source_files": [{"path": s.get("path"), "role": s.get("role")} for s in sources],
+        "note": "Per-page evidence and figures/tables/charts are in the evidence map and page gold standard; this is the full-source coverage summary, not a claim that every source paragraph is quoted.",
+    }
+    constraint_audit = (verification.get("constraint_audit")
+                        if isinstance(verification, dict) else {}) or {}
     verification_summary = _summary_verification(verification)
     render_summary = _render_summary(render_report, render_report_path)
     rendered_preview = None
@@ -894,10 +948,14 @@ def main() -> int:
         notes_summary += " Missing on slides: %s." % missing_notes
     # verification slide checks lookup
     ver_slide_checks = {}
+    ver_checks_by_slide: dict[int, list[dict[str, Any]]] = {}
     if isinstance(verification, dict):
         for sc in verification.get("slide_checks") or []:
             if isinstance(sc, dict) and sc.get("slide") is not None:
                 ver_slide_checks[int(sc["slide"])] = sc
+        for ch in verification.get("checks") or []:
+            if isinstance(ch, dict) and ch.get("slide") is not None:
+                ver_checks_by_slide.setdefault(int(ch["slide"]), []).append(ch)
     gold = []
     for p in pages:
         i = p["slide"]
@@ -915,6 +973,17 @@ def main() -> int:
                   p.get("unplaced_or_unlisted", {}).get("actual_tables", 0))
         chart_ok = (p.get("unplaced_or_unlisted", {}).get("outline_charts", 0) <=
                     p.get("unplaced_or_unlisted", {}).get("actual_charts", 0))
+        td = sc.get("table_data") or {}
+        table_data_ok = (int(td.get("expected") or 0) <= int(td.get("verified") or 0))
+        cd = sc.get("chart_data") or {}
+        chart_data_ok = (int(cd.get("expected") or 0) <= int(cd.get("verified") or 0))
+        slide_ver_checks = ver_checks_by_slide.get(i) or []
+        provenance_issues = [c for c in slide_ver_checks
+                             if c.get("id") in ("visual_data_source", "visual_data_citation")
+                             and c.get("level") in ("warn", "fail")]
+        caption_issues = [c for c in slide_ver_checks
+                          if c.get("id") in ("visual_caption_missing", "caption_not_rendered", "visual_source_loc_missing")
+                          and c.get("level") in ("warn", "fail")]
         checks = [
             {"id": "title_present", "status": "pass" if title_ok else "fail"},
             {"id": "speaker_notes_present", "status": "pass" if notes_ok else "fail"},
@@ -924,6 +993,10 @@ def main() -> int:
             {"id": "figure_count", "status": "pass" if fig_ok else "fail"},
             {"id": "table_count", "status": "pass" if tab_ok else "fail"},
             {"id": "chart_count", "status": "pass" if chart_ok else "fail"},
+            {"id": "table_data_matches_outline", "status": "pass" if table_data_ok else "fail"},
+            {"id": "chart_data_matches_outline", "status": "pass" if chart_data_ok else "fail"},
+            {"id": "visual_data_cited", "status": "warn" if provenance_issues else "pass"},
+            {"id": "captions_and_source_loc", "status": "warn" if caption_issues else "pass"},
         ]
         statuses = [c["status"] for c in checks]
         gold.append({
@@ -1346,6 +1419,7 @@ def main() -> int:
         "verification_summary": verification_summary,
         "page_gold_standard": gold, "gold_path": str(gold_path.resolve()),
         "constraints": constraints, "artifacts": artifacts,
+        "constraint_audit": constraint_audit, "source_coverage": source_coverage,
         "outline_path": str(outline_path.resolve()) if outline_path else None,
         "outline_slides_summary": [{"slide": p["slide"], "title": p.get("title"), "role": p.get("role"),
                                      "claim": p.get("claim")} for p in pages],
@@ -1376,7 +1450,9 @@ def main() -> int:
         "route": route,
         "title": title,
         "constraints": constraints,
+        "constraint_audit": constraint_audit,
         "sources": sources,
+        "source_coverage": source_coverage,
         "uncertainty": uncertainty,
         "changes": changes,
         "decisions": decisions,

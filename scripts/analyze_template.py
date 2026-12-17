@@ -244,6 +244,23 @@ def analyze_template(path: str, floors: dict[str, float] | None = None) -> dict[
     }
     role_mapping = _role_mapping(layouts)
     anomalies = _anomalies(layouts, meta, floors, analysis.get("slide_count", 0))
+    # Never force a template's own type ladder *up*.  A dense academic template
+    # may legitimately use a 12pt body; our readability defaults are ceilings for
+    # the shrink ladder, not a license to overwrite the template design.
+    primary_ladder = styles.get("primary", {}) if isinstance(styles, dict) else {}
+    template_bases = {}
+    for cat in ("title", "body", "other"):
+        try:
+            template_bases[cat] = float(((primary_ladder.get(cat) or {}).get("1")))
+        except Exception:
+            template_bases[cat] = None
+    requested_floors = dict(floors)
+    effective_floors = dict(floors)
+    for floor_key, base_key in (("title", "title"), ("body", "body"), ("caption", "other")):
+        base = template_bases.get(base_key)
+        if base is not None and base > 0:
+            effective_floors[floor_key] = min(float(effective_floors[floor_key]), base)
+    floors = effective_floors
     # Every layout's real capabilities, plus its inherited master.
     layout_view = []
     for lf in layouts:
@@ -286,6 +303,9 @@ def analyze_template(path: str, floors: dict[str, float] | None = None) -> dict[
             "observed_sample_font_sizes_pt": styles.get("observed_sample_font_sizes_pt", {}),
         },
         "readability_floors_pt": floors,
+        "readability_floors_requested_pt": requested_floors,
+        "template_base_font_pt": template_bases,
+        "readability_floors_note": "effective floors are min(requested, template base); the builder never raises a template's own type ladder above its base to satisfy an external floor",
         "theme": {
             "primary": primary_theme,
             "all_theme_parts": theme.get("themes", []),

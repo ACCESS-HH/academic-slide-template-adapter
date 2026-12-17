@@ -856,14 +856,17 @@ def _fit_rect(region: list[int], img_w: int, img_h: int, reserve_bottom: int = 0
 def _caption_height(text: str, width: int, font_pt: float = 10.0) -> int:
     if not text:
         return 0
-    # Weighted character count: CJK chars count about twice a Latin glyph.
-    weight = 0.0
-    for ch in str(text):
-        weight += 2.0 if ord(ch) > 0x2E80 else 1.0
-    line_capacity = max(1.0, (width / float(EMU_PER_PT)) / (font_pt * 0.55))
-    lines = max(1, int((weight + line_capacity - 1) // line_capacity))
+    # Use the same word/CJK-aware line estimator as the body ladder instead of
+    # a raw character count: long unbroken tokens and word boundaries can need
+    # one more line than a continuous character estimate predicts.
+    usable_emu = max(1, int(width) - int(0.2 * EMU_PER_INCH))
+    usable_pt = max(1.0, usable_emu / float(EMU_PER_PT))
+    total_lines = 0
+    for segment in (str(text).splitlines() or [str(text)]):
+        total_lines += P._estimate_wrap_lines(segment, font_pt, usable_pt * 0.98)
+    total_lines = max(1, total_lines)
     # About 1.35 line-heights at the chosen caption size plus a little padding.
-    h = int(lines * font_pt * 1.35 * EMU_PER_PT + 0.06 * EMU_PER_INCH)
+    h = int(total_lines * font_pt * 1.35 * EMU_PER_PT + 0.06 * EMU_PER_INCH)
     return max(int(0.20 * EMU_PER_INCH), min(int(1.2 * EMU_PER_INCH), h))
 
 
@@ -1084,7 +1087,15 @@ def _place_exhibits(slide: Any, exhibits: list[dict[str, Any]], region: list[int
                     pass
                 try:
                     plot = chart.plots[0]
-                    if ex.get("data_labels"):
+                    show_labels = bool(ex.get("data_labels"))
+                    n_series = len(ex.get("series") or [])
+                    n_cats = len(ex.get("categories") or [])
+                    if show_labels and ck not in ("pie", "doughnut") and (n_series > 1 or n_cats > 7):
+                        show_labels = False
+                        report["adaptations"].append(
+                            "slide %s: suppressed chart data labels on a dense %d-series/%d-category chart to avoid overlap"
+                            % (report.get("slide", ""), n_series, n_cats))
+                    if show_labels:
                         plot.has_data_labels = True
                         try:
                             plot.data_labels.show_value = True

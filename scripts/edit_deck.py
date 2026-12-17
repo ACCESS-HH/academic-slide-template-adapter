@@ -343,7 +343,7 @@ def _add_slide_from_op(prs: Any, op: dict[str, Any], workdir: Path, input_dir: P
     raw: dict[str, Any] = {}
     for key in ("role", "type", "title", "claim", "subtitle", "bullets", "notes", "evidence",
                 "qa", "layout", "layout_hint", "layout_index", "image", "figures", "tables",
-                "caption", "left", "right", "priority"):
+                "charts", "caption", "left", "right", "priority"):
         if key in op:
             raw[key] = op[key]
     raw.setdefault("role", op.get("role") or op.get("type") or "content")

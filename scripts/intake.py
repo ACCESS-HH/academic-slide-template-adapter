@@ -153,6 +153,13 @@ def scan_text_constraints(text: str) -> dict[str, Any]:
     found["edit_intent"] = bool(C.EDIT_INTENT_RE.search(t))
     found["generate_intent"] = bool(C.GENERATE_INTENT_RE.search(t))
     found["adapt_intent"] = bool(C.ADAPT_INTENT_RE.search(t))
+    # More precise route signals: a migration verb means rebuild into the target
+    # even when the target shares the source design; a local edit verb means
+    # preserve untouched slides.
+    found["migration_intent"] = bool(C.MIGRATION_INTENT_RE.search(t))
+    found["local_edit_intent"] = bool(C.LOCAL_EDIT_INTENT_RE.search(t))
+    found["migration_terms"] = sorted({m.group(0) for m in C.MIGRATION_INTENT_RE.finditer(t)})
+    found["local_edit_terms"] = sorted({m.group(0) for m in C.LOCAL_EDIT_INTENT_RE.finditer(t)})
     return found
 
 
@@ -392,6 +399,52 @@ def _fmt_sha(s: str | None) -> str:
     return (s or "")[:12]
 
 
+def build_template_quick(manifest: Any, manifest_path: Any) -> str:
+    """Small, high-signal template facts so the agent need not read a large manifest."""
+    if not isinstance(manifest, dict):
+        return ""
+    roles = manifest.get("role_preferred_safe") or {}
+    ordered = []
+    for key in ("title", "content", "two_column", "figure", "table", "section", "closing", "title_only", "blank"):
+        val = roles.get(key)
+        if isinstance(val, dict):
+            ordered.append("%s=%s" % (key, val.get("name") or val.get("index")))
+        elif val:
+            ordered.append("%s=%s" % (key, val))
+    floors = manifest.get("readability_floors_pt") or {}
+    requested = manifest.get("readability_floors_requested_pt") or {}
+    bases = manifest.get("template_base_font_pt") or {}
+    theme = ((manifest.get("theme") or {}).get("primary") or {})
+    fonts = theme.get("fonts") or {}
+    chrome = manifest.get("chrome") or {}
+    anomalies = manifest.get("anomalies") or []
+    lines = ["## Template planning quick facts"]
+    lines.append("- Target template: %s (sample slides=%s)" % (
+        manifest_path or (manifest.get("template") or {}).get("path"),
+        (manifest.get("template") or {}).get("slide_count")))
+    if ordered:
+        lines.append("- Safe role mapping: " + "; ".join(ordered))
+    if floors:
+        lines.append("- Effective readability floors (pt): " + ", ".join(
+            "%s=%s" % (k, floors.get(k)) for k in ("title", "body", "caption") if k in floors))
+    if requested and bases:
+        lines.append("- Requested floors %s; template bases %s. Floors never raise a template's own type ladder." % (
+            requested, bases))
+    if fonts:
+        lines.append("- Theme fonts: %s" % str(fonts)[:500])
+    if chrome:
+        lines.append("- Sample chrome: footer=%s, slide number=%s; layouts with footer=%s, slide number=%s." % (
+            chrome.get("sample_slides_with_footer"), chrome.get("sample_slides_with_slide_number"),
+            len(chrome.get("layouts_with_footer") or []), len(chrome.get("layouts_with_slide_number") or [])))
+    if anomalies:
+        lines.append("- Anomalies: " + ", ".join(str(a) for a in anomalies[:12]))
+    note = manifest.get("readability_floors_note")
+    if note:
+        lines.append("- Floors policy: " + str(note))
+    lines.append("- Full detail (font ladders, placeholders, raw digests) is in template_manifest.json; the builder/checker read it automatically.")
+    return "\n".join(lines) + "\n"
+
+
 def build_case_brief(case_id: str, route: str, route_evidence: dict[str, Any],
                      constraints: dict[str, Any], constraint_evidence: list[dict[str, Any]],
                      keyword_scan: dict[str, Any], files: list[dict[str, Any]],
@@ -557,7 +610,7 @@ def build_case_brief(case_id: str, route: str, route_evidence: dict[str, Any],
     L.append("1. Read the actual task.md/case.json wording; confirm route: **generate**, **adapt**, or **edit**.")
     L.append("2. Generate: read `/app/work/template_manifest.json`, author `/app/work/outline.json` using `references/outline-schema.md` and the manifest's role mapping/style ladders.")
     L.append("   Adapt: read `/app/work/outline_from_deck.json` + `/app/work/source_deck_content.json` + `/app/work/template_manifest.json`, edit the outline (roles, evidence, captions, target layouts) and build it into the target template.")
-    L.append("   Edit (no target template): copy `/app/work/outline_from_deck.json` to `/app/work/final_outline.json`, fill evidence for every final slide, and author `/app/work/ops.json` using `references/edit-ops.md`.")
+    L.append("   Edit (local changes; same-design target optional): copy `/app/work/outline_from_deck.json` to `/app/work/final_outline.json`, fill evidence for every final slide, and author `/app/work/ops.json` using `references/edit-operations.md`. With a different-design target, or explicit adapt/migrate/reformat wording even when the designs match, use adapt instead.")
     L.append("3. Build: `python /skills/weekly-skill/scripts/build_deck.py --outline /app/work/outline.json --template <target template> --out /app/output/deck.pptx --workdir /app/work --manifest /app/work/template_manifest.json`.")
     L.append("4. If edit (no target template): `python /skills/weekly-skill/scripts/edit_deck.py --deck <starting.pptx> --ops /app/work/ops.json --out /app/output/deck.pptx ...`.")
     L.append("5. Render the pptx with the container office/pdf tool, run `check_deck.py --template <target> --manifest /app/work/template_manifest.json --pdf <render.pdf>`, fix findings, then run `verify_deck.py` and `finalize_result.py`.")
@@ -644,12 +697,60 @@ def main() -> int:
     templates = deck_info.get("templates") or []
     ambiguous = deck_info.get("ambiguous_presentations") or []
     adapt_intent = bool(keyword_scan.get("adapt_intent"))
+    migration_intent = bool(keyword_scan.get("migration_intent"))
+    local_edit_intent = bool(keyword_scan.get("local_edit_intent"))
+    same_file = False
+    template_relation = "n/a"
     if templates and starts:
-        # A target template plus an existing deck is the template-adaptation
-        # route: rebuild the source content into the target template's real
-        # masters/layouts instead of editing the source template in place.
-        route = "adapt"
-    elif starts and edit_intent:
+        # A target template plus a *different-design* existing deck is the
+        # template-adaptation route: rebuild the source content into the target
+        # template's real masters/layouts.  A starting deck already using the
+        # target template's masters/layouts/theme is a local edit of that
+        # template and must preserve untouched slides byte-for-byte.
+        try:
+            template_sigs = {C.sha256_file(p) for p in templates}
+            same_file = any(C.sha256_file(s) in template_sigs for s in starts)
+        except Exception:
+            try:
+                same_file = any(Path(t).resolve() == Path(s).resolve() for t in templates for s in starts)
+            except Exception:
+                same_file = False
+        if same_file:
+            template_relation = "same_file"
+            route = "edit"
+        else:
+            try:
+                def _design_sig(path: Any) -> dict[str, frozenset[str]]:
+                    dig = P.package_canonical_digests(str(path))
+                    return {bucket: frozenset((dig.get(bucket) or {}).values())
+                            for bucket in ("themes", "masters", "layouts")}
+                target_sigs = [_design_sig(t) for t in templates]
+                start_sigs = [_design_sig(s) for s in starts]
+                same_design = any(ts == ss for ts in target_sigs for ss in start_sigs)
+                template_relation = "same_design" if same_design else "different_design"
+            except Exception:
+                same_design = False
+                template_relation = "unknown"
+            if same_design:
+                # An explicit migration/adaptation verb rebuilds into the target
+                # even if the two files happen to share the same design.  Otherwise
+                # local-edit wording (retitle/replace/leave untouched/add chart...)
+                # means preserve untouched slides; with no migration intent, a
+                # same-design target is an edit reference.  The broad
+                # edit/adapt flags remain fallbacks.
+                if migration_intent:
+                    route = "adapt"
+                elif local_edit_intent:
+                    route = "edit"
+                elif edit_intent and not adapt_intent:
+                    route = "edit"
+                elif adapt_intent:
+                    route = "adapt"
+                else:
+                    route = "edit"
+            else:
+                route = "adapt"
+    elif starts and (local_edit_intent or edit_intent):
         route = "edit"
     elif starts and generate_intent and not edit_intent:
         route = "generate"
@@ -669,13 +770,20 @@ def main() -> int:
         "edit_intent_keywords": edit_intent,
         "generate_intent_keywords": generate_intent,
         "adapt_intent_keywords": adapt_intent,
+        "migration_intent_keywords": migration_intent,
+        "local_edit_intent_keywords": local_edit_intent,
+        "migration_terms": keyword_scan.get("migration_terms") or [],
+        "local_edit_terms": keyword_scan.get("local_edit_terms") or [],
+        "same_template_starting_file": same_file,
+        "template_relation": template_relation,
         "instruction_sources": [x["source"] for x in all_instruction_docs],
-        "note": "confirm route in task.md; target template + starting deck => adapt (rebuild source content into target masters/layouts); no target template + local edit wording => edit; material+template => generate",
+        "note": "confirm route in task.md; different-design target => adapt; same-design target + explicit migration/adapt verb => adapt (rebuild into target); same-design target + local-edit wording (retitle/replace/leave untouched/add chart) => edit (preserve untouched slides); material+template => generate",
     }
     # ---- effective constraints -------------------------------------------
     constraints = dict(explicit_constraints)
     for k, v in keyword_scan.items():
-        if k in ("edit_intent", "generate_intent", "adapt_intent"):
+        if k in ("edit_intent", "generate_intent", "adapt_intent", "migration_intent",
+                 "local_edit_intent", "migration_terms", "local_edit_terms"):
             continue
         if k == "slide_count_exact_hint" and "target_slides" not in constraints:
             constraints["target_slides_hint"] = v
@@ -735,15 +843,23 @@ def main() -> int:
     # Template capability manifest (needed for real layout/theme inheritance,
     # readability floors and the consistency audit).
     template_manifest_path = None
+    template_brief_path = None
+    template_quick = ""
     if primary_template and AT is not None:
         try:
             manifest = AT.analyze_template(primary_template)
             mp = workdir / "template_manifest.json"
             C.write_json(mp, manifest)
             template_manifest_path = str(mp.resolve())
+            template_quick = build_template_quick(manifest, str(mp.resolve()))
+            if template_quick:
+                tb = workdir / "template_brief.md"
+                C.write_text(tb, template_quick)
+                template_brief_path = str(tb.resolve())
             if template_info is None:
                 template_info = {"path": primary_template}
             template_info["manifest"] = template_manifest_path
+            template_info["template_brief"] = template_brief_path
             template_info["role_preferred"] = manifest.get("role_preferred")
             template_info["readability_floors_pt"] = manifest.get("readability_floors_pt")
             template_info["anomalies"] = manifest.get("anomalies")
@@ -828,6 +944,7 @@ def main() -> int:
         "material_files": [f["path"] for f in files if f["role"] == "material"],
         "presentations": [f["path"] for f in files if f["ext"] in (".pptx", ".potx")],
         "template_manifest": template_manifest_path,
+        "template_brief": template_brief_path,
         "adapt_outline": adapt_outline_path,
         "source_deck_content": source_deck_content_path,
         "instruction_docs": [{"source": d["source"], "general": d["general"]} for d in all_instruction_docs],
@@ -853,6 +970,8 @@ def main() -> int:
                              constraint_evidence, keyword_scan, files,
                              all_instruction_docs, presentations, materials,
                              contract_spec, fields, warnings, workdir, out_dir)
+    if template_quick:
+        brief = brief.rstrip() + "\n\n" + template_quick
     C.write_text(workdir / "case_brief.md", brief)
     C.write_text(out_dir / "case_brief.md", brief)
     # ---- summary ----------------------------------------------------------
@@ -867,6 +986,7 @@ def main() -> int:
         "template": primary_template,
         "starting_deck": deck_info.get("starting_deck"),
         "template_manifest": template_manifest_path,
+        "template_brief": template_brief_path,
         "adapt_outline": adapt_outline_path,
         "source_deck_content": source_deck_content_path,
         "contract_fields": fields,
