@@ -1,11 +1,10 @@
 # Examples — synthetic fixtures
 
-Everything here is **illustrative**. `example_material.md` and
-`example_chart_material.md` are invented fixtures, not real studies;
-`example_result.json` is a schematic output, not an official test result. Do not
-copy these values or claims into an official case. The package is text-only, so
-it does not ship a `.pptx` target template or starting deck; use any real
-template/deck to exercise those parts.
+Everything here is **illustrative**. `example_material.md` is an invented
+fixture, not a real study; `example_result.json` is a schematic output, not an
+official test result. Do not copy these values or claims into an official case.
+The package is text-only, so it does not ship a `.pptx` target template or
+starting deck; use any real template/deck to exercise those parts.
 
 ## Files
 
@@ -16,9 +15,6 @@ template/deck to exercise those parts.
 | `example_outline.json` | A valid generation plan with exact evidence quotes, a native table, notes, narrative, decisions and an open issue. |
 | `example_ops.json` | Illustrative local-edit operations for a separate synthetic starting deck (title/problem/method → result page). |
 | `example_result.json` | A schematic result shape with contract mirror, page evidence map and abbreviated template/layout/audit fields. It notes that a run without a renderer is partial. |
-| `example_chart_case.json` | A synthetic 3-slide chart case (12 contract fields) that exercises native data-bound chart checks. |
-| `example_chart_material.md` | The clearly labelled synthetic values/statements used by the chart example. |
-| `example_chart_outline.json` | The matching outline with a native column chart, caption, `source_loc`, evidence and notes. |
 
 ## Minimal generate call
 
@@ -119,43 +115,12 @@ Read `edit_report.json` for preservation and overlap warnings, then verify with
 `final_outline.json`, render, finalize and check. `add_slide` accepts `charts` in
 v2, so a local edit can add a native chart like the target-template edit case.
 
-## Chart data-binding example
-
-Copy `example_chart_case.json`, `example_chart_material.md` and a target template
-to `/tmp/example-in/`, then use `example_chart_outline.json`. This is the
-corresponding reproducible fixture for the native chart path:
-
-```bash
-cp /skills/weekly-skill/examples/example_chart_case.json \
-   /skills/weekly-skill/examples/example_chart_material.md /tmp/example-in/
-cp /path/to/template.pptx /tmp/example-in/template.pptx
-
-python /skills/weekly-skill/scripts/intake.py \
-  --input /tmp/example-in/example_chart_case.json \
-  --workdir /tmp/example-work --output-dir /tmp/example-out
-
-python /skills/weekly-skill/scripts/build_deck.py \
-  --outline /skills/weekly-skill/examples/example_chart_outline.json \
-  --template /tmp/example-in/template.pptx \
-  --out /tmp/example-out/deck.pptx \
-  --report /tmp/example-work/assembly_report.json --workdir /tmp/example-work \
-  --manifest /tmp/example-work/template_manifest.json
-```
-
-The chart is a native column chart from the cited synthetic values; the caption
-and `source_loc` are visible. `verify_deck.py` compares the stored categories and
-series against the outline, includes the chart values in numeric checks and
-checks the values against the cited evidence. Dense multi-series labels are
-suppressed and recorded as an adaptation.
-
 ## What the examples demonstrate
 
 - Evidence objects use verbatim sentences from the synthetic fixtures.
 - The generation example has a title page, problem/method page and a result page
   with a native table and a limitation caveat.
 - Speaker notes are on every slide and do not merely repeat bullets.
-- The chart example shows a real native chart, data-bound to cited values,
-  rather than a placeholder image or a curve invented from nothing.
 - The claims are only what the fixtures state; synthetic nature is repeated and
   recorded in `open_issues`.
 - The result schema mirrors contract fields and keeps the evidence map/page notes

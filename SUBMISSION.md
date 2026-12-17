@@ -5,7 +5,7 @@
 - 入口：`SKILL.md`（运行时把技能根安装为 `/skills/weekly-skill`）
 - 公开仓库：https://github.com/ACCESS-HH/academic-slide-template-adapter
 - 许可：MIT（见 `LICENSE`）
-- 版本：v2（2026-12-17）；在首版已评分 66.67 的基础上重构。详见 `CHANGELOG.md`。
+- 版本：v2.1（2026-12-17）；在首版基础上重构，并把 v2 的 45 文件 / 103-entry 提交收敛回 38 个 Skill 文件 / 41 个输出文件（约 95 entries），以规避 v2 外部评估阶段的 `evaluation_error`。
 
 > 本提交包只含 UTF-8 文本文件。本地验证使用公开演示材料和合成夹具，不含正式测试答案、隐藏案例材料、二进制文档或任何账号凭证。作者环境没有取得官方 3 个固定案例/白板；本文中的测试均为本地可复现结果；官方 3 案例 A/B 分数以平台评分为准，本提交不声称或编造新的官方分数。
 
@@ -60,7 +60,7 @@ python /skills/weekly-skill/scripts/intake.py \
 4. **版式/图注/PDF 修复**：图注高度从粗略字符估算改为词/CJK 感知估行（表头最小列宽 v1 已有），密集图表标签防重叠；重建后向 finalize 传入新 `--render-pdf` 时会重新登记，不再被旧渲染报告遮蔽（标题/正文去重与 PDF 换行匹配 v1 已有并保留）。
 5. **局部编辑与图表**：同设计目标模板进入 edit；`add_slide` 可将 `charts` 转为原生可编辑图表；源稿→最终页 diff、source v1 / edited v2 版本记录、未改页 raw-identical 统计齐全。
 6. **结果完整性与讲稿预算**：当 outline 只有 slides 时，叙事四项会补全缺失部分并显式标记 `derived_from_slides`（v1 仅按 role 分桶，可能留下缺口）；新增 `constraint_audit`（受众/页数/时长与基于讲稿的讲话时间估算）、`source_coverage`、页面金标准的表格/图表数据、per-visual 引文、caption/source 与数字检查；讲稿指导改为按 `D/N` 分钟/页分配（2–4 句只是最低 cue，不是固定时长演讲的目标）；契约字段逐项映射到顶层与 `output_contract`。
-7. **易用性和可复核**：`template_brief.md` 提供选版式所需紧凑事实；`finalize_result.py` 自动验证+全册审计；新增图表示例、不同设计 adapt 与同设计 edit 的本地夹具、`CHANGELOG`。
+7. **易用性和可复核**：`template_brief.md` 提供选版式所需紧凑事实；`finalize_result.py` 自动验证+全册审计；新增不同设计 adapt、图表迁移、同设计 edit 的本地夹具与 v2.1 bundle 规模验证。
 
 ### 输入/输出、适用条件与边界
 
@@ -71,7 +71,7 @@ python /skills/weekly-skill/scripts/intake.py \
 
 ### 最小示例
 
-见 `examples/README.md`：`example_case.json`（合成 fixture、目标模板与契约字段）、`example_material.md`、`example_outline.json`（精确引文、原生表格、讲稿、叙事）、`example_result.json`（明确标注 illustrative 的示意 result）、`example_ops.json`（局部编辑）、`example_chart_*`（原生图表数据绑定示例）。示例不冒充正式案例。
+见 `examples/README.md`：`example_case.json`（合成 fixture、目标模板与契约字段）、`example_material.md`、`example_outline.json`（精确引文、原生表格、讲稿、叙事）、`example_result.json`（明确标注 illustrative 的示意 result）、`example_ops.json`（局部编辑）。示例不冒充正式案例；原生图表/表格数据绑定由脚本、验证记录与负例覆盖，不另附夹具。
 
 ## 好效果
 
@@ -112,8 +112,8 @@ python /skills/weekly-skill/scripts/intake.py \
 - 文本溢出/审美/时间匹配是估算+真实渲染/目检；不是形式化证明；字体替换取决于运行环境。
 - 原生图表覆盖常见类别图；复杂图表/扫描页/矢量图/位图表格仍需运行环境渲染/OCR 或保留源图。
 - 目标模板与起始稿的路由以题面为准；`intake` 的 `template_relation` 与 route hint 是证据，不是替代 Agent 的判断。若把同设计目标模板误用于 rebuild，会丢失局部保留优势；因此 v2 把同设计+局部修改明确归 edit。
-- 本提交包为 42 个 UTF-8 文本文件（50 文件/500KB 每文件/2MB 总计限制内），无二进制文档、无凭证、无隐藏案例答案。
+- 本提交包为 38 个 Skill UTF-8 文本文件 / 41 个输出文件（50 文件/500KB 每文件/2MB 总计限制内；根目录另有 SUBMISSION.md、README.md、GITHUB_URL.txt），无二进制文档、无凭证、无隐藏案例答案。bundle entries 约 95，低于失败 v2 的 103；v1 的 41 文件 / 95 entries 包此前成功出分。
 
 ---
 
-**提交包结构**：`SKILL.md`、`README.md`、`SUBMISSION.md`、`VALIDATION.md`、`CHANGELOG.md`、`LICENSE`、`requirements.txt`、`GITHUB_URL.txt`、`references/`、`examples/`、`scripts/`。公开仓库根目录与本提交包一致；`GITHUB_URL.txt` 第一行为仓库，第二行为 `SKILL.md`。
+**提交包结构**：`SKILL.md`、`README.md`、`SUBMISSION.md`、`VALIDATION.md`、`LICENSE`、`requirements.txt`、`GITHUB_URL.txt`、`references/`、`examples/`、`scripts/`。公开仓库根目录与本提交包一致；`GITHUB_URL.txt` 第一行为仓库，第二行为 `SKILL.md`。

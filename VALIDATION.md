@@ -1,10 +1,9 @@
-# Local validation record — template adapter v2
+# Local validation record — template adapter v2.1
 
 This records what was actually run in the authoring environment for
-`academic-slide-template-adapter` v2. It uses **public demo material and synthetic
-fixtures**. The official three fixed cases, whiteboard and A/B scores were not
-available; the official v1 score (66.67) is from the platform, not from this
-document, and no official v2 score is claimed here.
+`academic-slide-template-adapter` v2.1. It uses **public demo material and
+synthetic fixtures**. The official three fixed cases, whiteboard and A/B scores
+were not available; no official v2.1 score is claimed here.
 
 ## Environment
 
@@ -22,8 +21,6 @@ document, and no official v2 score is claimed here.
   a 12pt master-style target, a synthetic chart case, a same-design migration
   starting deck containing a native chart, local-edit cases and a tampered-chart
   negative fixture. These are not official cases.
-- The chart example in `examples/` is derived from the clearly labelled synthetic
-  chart fixture.
 
 ## Final results (v2 scripts, fresh PDFs)
 
@@ -152,12 +149,27 @@ and 2) were rendered and inspected:
 The local office renderer is not the official renderer; fonts can differ in the
 official environment.
 
+## v2.1 resubmission fixes (bundle/compliance)
+
+- The v2 submission (45 output files / 42 Skill files) and the sibling 6ad v2
+  submission both returned `evaluation_error` from the external Harbor verifier;
+  their ARM bundles reported **103 entries**, while the scored 710 v1 bundle had
+  **95 entries**. The verifier log is not readable to this account, so the exact
+  cause is not proven, but 103 > 100 is the concrete common difference.
+- v2.1 removes the non-required `CHANGELOG.md` and the three synthetic chart
+  example files, returning the package to **38 Skill files / 41 output files** and
+  an ARM bundle of **95 entries**. No engine capability or validation fixture was
+  removed; chart/table data binding and tests remain in `scripts/` and this record.
+- v2.1 also removes previous-score claims from submission materials and keeps the
+  corrected migration/local route signals and `D/N` speak-note guidance. No new
+  official score is claimed.
+
 ## What was not validated
 
 - Official three-case × repetition A/B, custom scoring breakdown and hidden
   whiteboard: not available to the author.
-- A real official base-Agent vs Skill-Agent local A/B: the local proxy above is not
-  the platform run; the platform owns the official comparison.
+- A real official base-Agent vs Skill-Agent local A/B: not run; the platform owns
+  the official comparison.
 - Scan/OCR-heavy PDFs, non-Latin templates, multi-master templates, every
   renderer/font combination, and arbitrary chart types: the engine handles the
   visible fixtures; these need runtime-specific inspection. Effective-floor logic

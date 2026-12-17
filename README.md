@@ -6,7 +6,7 @@
 - Skill entry: [`SKILL.md`](SKILL.md)
 - Public repository: https://github.com/ACCESS-HH/academic-slide-template-adapter
 - License: MIT
-- Version: **v2** (2026-12-17), an optimization of the first scored submission. See [`CHANGELOG.md`](CHANGELOG.md).
+- Version: **v2.1** (2026-12-17), a corrected optimization of the first scored submission. The v2 bundle (45 outputs) returned an external `evaluation_error`; v2.1 keeps the improved engine but returns the submission to the previously scored footprint (41 outputs, 38 Skill files) and removes non-required extras.
 
 The skill turns real research material or an existing deck into an **editable** academic `.pptx` that follows the supplied master/layout template, keeps per-slide evidence and speaker notes, builds native tables and charts from real data, audits the rendered result, and returns a contract-complete `result.json`. It targets the three things academic presenters do repeatedly: **making a deck inside a given template, migrating an existing deck into a target template, and making local revisions without breaking the rest.**
 
@@ -14,7 +14,7 @@ The skill turns real research material or an existing deck into an **editable** 
 
 ## v2 at a glance
 
-The v1 adapter already had the real target-template capability manifest, sample-slide removal and chrome replay, target-template adaptation, native charts/tables, a content-preserving type ladder, whole-deck/PDF audit and byte-preserving local edits. v1 scored **66.67**; v2 keeps that template kernel and closes the gaps most likely to fail on real cases and the rubric:
+The v1 adapter already had the real target-template capability manifest, sample-slide removal and chrome replay, target-template adaptation, native charts/tables, a content-preserving type ladder, whole-deck/PDF audit and byte-preserving local edits. v2 keeps that template kernel and closes the gaps most likely to fail on real cases and the rubric:
 
 | Area | v2 improvement |
 |---|---|
@@ -24,7 +24,7 @@ The v1 adapter already had the real target-template capability manifest, sample-
 | Layout fit and PDF fidelity | Word/CJK-aware caption height (v1 used a raw character estimate), dense-chart label suppression, and finalize re-registering a fresh `--render-pdf` instead of letting a stale report mask it. Title/body-overflow de-duplication and wrapped-title normalization were already in v1 and remain. |
 | Local editing | `add_slide` can add native charts; same-design target templates are accepted as the preservation reference; page/source diffs and version records remain. |
 | Result completeness | `constraint_audit` (audience/time/talk-time estimate), `source_coverage`, page-gold checks for table/chart data, per-visual citations and captions, and a narrative fallback that now completes all four parts explicitly flagged `derived_from_slides`. Speaker-note guidance now budgets `D/N` minutes per slide (2–4 sentences is only a minimum cue). Complete contract mirroring remains. |
-| Usability | Compact `template_brief.md` in addition to the full manifest; finalize auto-runs verify + whole-deck audit; a chart data-binding example; explicit examples of adapt/adapt-different-design/chart-migration/edit; a changelog and a broader local validation suite. |
+| Usability | Compact `template_brief.md` in addition to the full manifest; finalize auto-runs verify + whole-deck audit; explicit route/local validation fixtures and a broader local validation suite. |
 
 The v1 generation deck remains clean under the v2 whole-deck audit; v2's local evidence is therefore **targeted**: route (v1 `adapt` → v2 `edit`), data integrity (v1 pass → v2 fail on tampered charts), and dense-template floors (v1 14pt → v2 12pt). See [`VALIDATION.md`](VALIDATION.md).
 
@@ -171,10 +171,10 @@ The distinctive contribution is the combination of real target-template executio
 - `SKILL.md` — runtime instructions and route/quality rules
 - `scripts/` — 16 deterministic scripts (intake, template analysis, extraction, build/edit, render/verify/audit, finalize, result check, selftest)
 - `references/` — 9 focused references (workflow, input/route, outline schema, edit ops, evidence/numbers, template/render, result contract, failure recovery, quick prompt)
-- `examples/` — synthetic generation, edit, chart and illustrative-result fixtures
-- `CHANGELOG.md`, `README.md`, `SUBMISSION.md`, `VALIDATION.md`, `LICENSE`, `requirements.txt`, `GITHUB_URL.txt`
+- `examples/` — synthetic generation, edit and illustrative-result fixtures
+- `README.md`, `SUBMISSION.md`, `VALIDATION.md`, `LICENSE`, `requirements.txt`, `GITHUB_URL.txt`
 
-Text-only package: no pre-baked decks, no binary test outputs, no credentials.
+Text-only package: no pre-baked decks, no binary test outputs, no credentials. The Skill has 38 files and the submitted output root 41 files; this restores the ARM bundle to the previously scored v1 footprint (bundle entries 95, versus 103 for the failed 45-file v2 bundle).
 
 ## Known limits
 
