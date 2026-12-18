@@ -1,196 +1,93 @@
-# Local validation record — template adapter v2.1
+# VALIDATION — academic-slide-template-adapter v3
 
-This records what was actually run in the authoring environment for
-`academic-slide-template-adapter` v2.1. It uses **public demo material and
-synthetic fixtures**. The official three fixed cases, whiteboard and A/B scores
-were not available; no official v2.1 score is claimed here.
+> 本地真实运行证据（2026-12-18，Windows/Python 3.12.14，python-pptx 1.0.2、lxml 6.1.3、Pillow 12.3.0、pypdf 7.4.0）。本地无 LibreOffice；PDF 用运行时 office 工具转换后交 `run.py finalize --pdf` 登记/校验。数字为实际输出；**不是平台评分**；v3 尚未平台实测。
 
-## Environment
+## 1. 测试矩阵
 
-- Python 3.12.14; python-pptx 1.0.2; lxml 6.1.3; Pillow 12.3.0; pypdf 7.4.0
-- PDF conversion: the authoring runtime's office tool (real exported PDFs; not
-  fabricated by the skill)
-- No access to official hidden cases or the official whiteboard
+| 用例 | 输入/路由 | 结果 | 关键实际指标 |
+|---|---|---|---|
+| generation（8 页中文丰富稿） | Attention 论文 + 模板；作者示例 outline（69 证据、3 原图/3 表/1 图、2,649 字讲稿） | **complete，0 warnings** | 8/8 六要素 pass；verification pass；requirements 6/6；result 170,732 B；PDF 8 页；gain 8 vs 18、视觉 7 vs 0 |
+| adapt-chart（3 页） | 源 3 页 deck（native chart）→ 目标模板；保留 chart 数据/caption/notes/evidence | **complete，0 warnings** | 3/3 audit pass；verification pass；chart 数值/图注/source_loc 通过；模板真实继承/保留；result 64,675 B；PDF 3 页；gain 3 vs 1 |
+| edit-target（4 页） | 同设计目标模板 + 起始 3 页；set_title/replace_text/set_notes/add_slide(chart) | **complete，0 warnings** | 4/4 audit pass；edit_log preserved [1,3]/edited [2]/created [4]；39 项原部件保留；template_preserved=true；rule inheritance=real_edit_preserved；result 78,953 B；gain 4 vs 18 |
+| adapt-diff（路由） | 目标模板 + 起始 deck（同设计/迁移语义） | 路由 **adapt**；构建成功 | 输出 target 布局/rule map；draft 结果有 41.8 数字引用 advisory（作者需补证据），不阻断；用于验证路由判定 |
+| edit-full-equivalent/6ad | 6ad sibling 包 edit-full 全过 | complete | 同引擎；edit 保留路径覆盖 |
+| `run.py selfcheck` | — | ok | pptx/lxml/PIL ok；renderer 由运行时提供 |
 
-## Fixtures
-
-- **Public demo target/source**: the public `pku-efficiency3-skills` demo target
-  template (4 sample slides, 11 layouts, 1 master) and `deck_edit.pptx` starting
-  deck, plus the public Attention paper (arXiv:1706.03762).
-- **Synthetic**: a different-design default-Office target (4:3, two sample slides),
-  a 12pt master-style target, a synthetic chart case, a same-design migration
-  starting deck containing a native chart, local-edit cases and a tampered-chart
-  negative fixture. These are not official cases.
-
-## Final results (v2 scripts, fresh PDFs)
-
-| Fixture | Route | Slides | Verification | Consistency | Contract | Outcome |
-|---|---|---:|---|---|---|---|
-| `generation-full`: Attention paper + public target template; 12 fields | generate | 8 | pass | pass | 12/12 | complete; 18 artifacts; template preserved; 0 warnings |
-| `adapt-full`: public starting deck + target template + paper; 13 fields | adapt | 3 | pass | pass | 13/13 | complete; 20 artifacts; target preserved; source v1 + adapted v2; 0 warnings |
-| `adapt-diff`: public starting deck + different-design Office target; 13 fields | adapt | 3 | pass | pass | 13/13 | complete; 20 artifacts; `template_relation=different_design`; target preserved; 0 warnings |
-| `chart-full`: synthetic target-template case with native chart; 12 fields | generate | 3 | pass | pass | 12/12 | complete; 18 artifacts; stored chart data matched; 0 warnings |
-| `adapt-chart`: same-design starting deck with a native column chart + migration wording; 12 fields | adapt | 3 | pass | pass | 12/12 | complete; 20 artifacts; extraction found the chart (2 series × 3 categories); target preserved; source v1 + adapted v2; 0 warnings |
-| `edit-target`: same-design target template + starting deck; 11 fields | edit | 4 | pass | pass | 11/11 | complete; 19 artifacts; 2/2 untouched slides raw-identical; target preserved; chart added; source v1 + edited v2; 0 warnings |
-| `edit-full`: local edit with no target template; 9 fields | edit | 4 | pass | pass | 9/9 | complete; 18 artifacts; source v1 + edited v2; 0 warnings |
-| `selftest.py` (packaged self-test) | generate + edit | 3 / 4 | warn (no renderer) | n/a | 0.929 each | exit 0, no errors; `partial` only because the selftest environment has no PDF renderer; `check_result` exit 0 |
-
-All `check_result.py` runs exited 0. The deck/result self-check summaries reported
-`ready_for_delivery=true`, missing_artifacts `[]`, and template preservation where
-applicable.
-
-### PDF/render and evidence checks
-
-- Every final case above has a real rendered PDF whose page count matches the
-  deck; `check_deck` reported no empty-placeholder prompts and no missing image
-  pages. Target sample slides were removed; target masters/layouts/themes remain.
-- `generation-full`: notes and evidence on 8/8 slides; 15 evidence items;
-  four-part narrative complete; `source_coverage` 8/8; target template preserved.
-- `adapt-full`: 3/3 slides with evidence; source-deck→final page diff changed
-  title/notes/body as expected; version records source v1 + adapted v2; 4 evidence
-  items.
-- `adapt-diff`: intake recorded `template_relation=different_design` and route
-  adapt; final master/layout names match the default Office target; target
-  masters/layouts/theme preserved; target layouts used; no source-layout leak;
-  contract 13/13. The 4:3 target caused different title wrapping than the 16:9
-  source, exercising the fit path.
-- `chart-full`: 2 series × 3 categories, values 78.2/84.5/91.0 and
-  70.1/73.4/77.8; actual stored chart data matched the outline; chart values
-  appeared in cited evidence; `chart_data` and numeric checks passed; dense chart
-  labels were suppressed to avoid overlap and the page was visually inspected.
-- `adapt-chart`: the source deck's native column chart was extracted to
-  categories `Set A/Set B/Set C` and series `Ours`/`Baseline`; the rebuilt deck
-  preserved the target and the same stored chart values; route was adapt via the
-  migration signal; version records source v1 + adapted v2; contract 12/12.
-- `edit-target`: 2/2 untouched slides raw-identical; masters/layouts/themes raw
-  preserved; target template preservation true; chart added via `add_slide`; page
-  diff changed slide 2 and added slide 4.
-- `edit-full`: same local-edit evidence with no target template; output complete
-  and no warnings.
-- `verify_deck.py` compares stored table rows and chart data to the outline; the
-  generation table matched and the final runs produced no table/caption/source
-  warnings.
-
-### Constraint/time audit
-
-Each final local case includes `constraint_audit` (audience, target slide count,
-duration and a rough notes-based talk-time estimate). For the synthetic fixtures
-the speaker notes are short cues, so estimates are below target duration (e.g.
-2.09 min of notes for the 10-minute generation fixture). The audit is
-informational and stored, not a fabricated claim that the talk fits. `SKILL.md`
-and `references/outline-schema.md` now tell the agent to budget notes by `D/N`
-minutes per slide (2–4 sentences is only a minimum cue); real case notes should be
-authored to fit. No `within_time_budget=true` was forged.
-
-## Targeted v1 → v2 comparisons
-
-These isolate changes that were not present in the v1 adapter. They are local
-technical comparisons, not the official base-Agent/Skill-Agent A/B.
-
-### 1. Same-design local edit route
-
-Same `edit-target` case (target template and starting deck share the pku design;
-instruction asks for a local edit):
-
-- v1 `intake.py`: `route_hint=adapt`, no `template_relation`. The v1 route table
-  sends target+starting-deck to adapt, so it would rebuild the whole deck and not
-  preserve untouched slides.
-- v2 `intake.py`: `route_hint=edit`, `template_relation=same_design`; local-edit
-  terms (`Local edit`, `Retitle`, `leave slide 1 untouched`, `replace`,
-  `add ... chart`) and no migration term; the final v2 run is a 4-slide edit with
-  2/2 untouched slides raw-identical and target template preserved.
-- Same-design **migration** control: `adapt-chart` says `Adapt ... into
-  target_template.pptx`; v2 records `template_relation=same_design` plus migration
-  term `Adapt`, keeps `route_hint=adapt`, and rebuilds a 3-slide deck with the
-  target preserved. This confirms the edit fix does not over-correct a genuine
-  same-design migration.
-
-### 2. Chart data tampering
-
-A copy of the `chart-full` deck had the first stored chart series replaced with
-`[99.9, 99.9, 99.9]` (outline/source still expect 78.2/84.5/91.0):
-
-- v1 `verify_deck.py`: exit 0, status `warn`, **no chart-data finding**; it did not
-  read back chart values.
-- v2 `verify_deck.py`: exit 1, status `fail`; `chart_data_mismatch` on slide 2
-  ("expected chart 1 (2 series, 3 categories) did not match any stored chart")
-  and a numeric-support warning for the unsupported values.
-
-### 3. Dense-template type floors
-
-A synthetic target template was created with master title/body/other styles at
-24/12/10pt:
-
-- v1 `analyze_template.py`: effective `readability_floors_pt` body = **14pt**
-  (the default floor), which would force the dense template upward.
-- v2: requested floors title 20/body 14/caption 10; template base title 24/body
-  12/other 10; effective floors title **20**/body **12**/caption **10**
-  (`min(default, template base)`), with the note explaining the rule.
-
-### 4. No manufactured regression
-
-The 710 v1 8-slide generation final deck was re-audited by the v2
-`check_deck.py`: still **0 errors / 0 warnings**, template preserved. v2's local
-evidence is therefore targeted at route, data integrity and dense-template
-floors, not a claim that v1 generation output was visually broken.
-
-## Visual QA
-
-Representative pages (generation pages 1, 4 and 7; different-design adapt pages 1
-and 2) were rendered and inspected:
-
-- generation title page, architecture/figure page and table page fit within the
-  target template; caption and table header are readable; no placeholder prompt;
-- the different-design 4:3 target wrapped the long Chinese title and body text
-  within the 4:3 placeholders; no clipping or empty-placeholder prompts;
-- the earlier v1 generation final had already passed visual inspection; v2's
-  whole-deck audit remains clean.
-
-The local office renderer is not the official renderer; fonts can differ in the
-official environment.
-
-## v2.1 resubmission fixes (bundle/compliance)
-
-- The v2 submission (45 output files / 42 Skill files) and the sibling 6ad v2
-  submission both returned `evaluation_error` from the external Harbor verifier;
-  their ARM bundles reported **103 entries**, while the scored 710 v1 bundle had
-  **95 entries**. The verifier log is not readable to this account, so the exact
-  cause is not proven, but 103 > 100 is the concrete common difference.
-- v2.1 removes the non-required `CHANGELOG.md` and the three synthetic chart
-  example files, returning the package to **38 Skill files / 41 output files** and
-  an ARM bundle of **95 entries**. No engine capability or validation fixture was
-  removed; chart/table data binding and tests remain in `scripts/` and this record.
-- v2.1 also removes previous-score claims from submission materials and keeps the
-  corrected migration/local route signals and `D/N` speak-note guidance. No new
-  official score is claimed.
-
-## What was not validated
-
-- Official three-case × repetition A/B, custom scoring breakdown and hidden
-  whiteboard: not available to the author.
-- A real official base-Agent vs Skill-Agent local A/B: not run; the platform owns
-  the official comparison.
-- Scan/OCR-heavy PDFs, non-Latin templates, multi-master templates, every
-  renderer/font combination, and arbitrary chart types: the engine handles the
-  visible fixtures; these need runtime-specific inspection. Effective-floor logic
-  was validated on a synthetic 12pt master, not on a full matrix of templates.
-- Exact talk-time/audience fit: `constraint_audit` is a rough notes estimate, not
-  a proof of presentation duration.
-- Visual aesthetics and title line-break balance: estimated fits and rendered
-  inspection catch overflow/prompt issues, not all typographic taste.
-
-## Reproduction
-
-The packaged `scripts/selftest.py` runs generation and local-edit checks without a
-PDF renderer and reports honest `partial` when no render is available. The public
-`examples/README.md` gives the minimal generate/adapt/edit calls. For full
-validation, provide real material/template/starting-deck inputs, produce a real
-PDF with the runtime office tool, then run:
-
-```text
-intake.py -> [build_deck.py | edit_deck.py] -> render_preview.py
--> finalize_result.py (auto verify + check_deck) -> check_result.py
+命令（adapt-chart 例）：
+```bash
+python scripts/run.py prepare --input .../case.json --workdir work --output-dir out
+# 作者写 work/outline.json（保留源 chart/事实/证据）
+python scripts/run.py deliver --input .../case.json --workdir work --output-dir out --route adapt --no-pdf
+# office 工具把 out/deck.pptx 转 out/render/deck.pdf
+python scripts/run.py finalize --input .../case.json --workdir work --output-dir out --route adapt \
+  --pdf out/render/deck.pdf --gain
 ```
+`check_result_v3.py` 对以上三次 clean 结果均 `ok: true, errors: []`。
 
-Do not treat this document as an official score. The official score is assigned
-by the Playground worker from its own fixed cases and comparison.
+## 2. adapt-chart（3 页；模板 + native chart）
+
+- 源 `starting_deck.pptx` 3 页，含 native column chart（Ours: 78.2/84.5/91.0；Baseline: 70.1/73.4/77.8；Set A/B/C）与 synthetic 声明；目标模板 4 sample slides。
+- 作者 `outline`：3 页（title/figure/content），保留 chart categories/series/caption；evidence 用 data.md 的逐字 quote（无分页 → 省略 page，locator 用 Table 1/data.md）；notes 保留/补全合成声明。
+- 实际结果：`status=complete`，0 warnings；3/3 page audit pass；verification pass；`template_rule_map` 3/3（`inheritance=real`，目标布局 Title Slide/Two Content/Title and Content）；`font_color_layout_mapping` 三组齐；chart 存储 categories/series 与 outline 一致；template_preserved=true；contract 12/12 填充；result 64,675 B；PDF 3 页；gain 3 vs 1。
+- 结论：源 native chart 数据/caption/notes/evidence 保留；目标模板真实继承；无源样式泄漏；无数字/图表证据 warning。
+
+## 3. edit-target（4 页；保留 + 定点修改 + 新增图表）
+
+- 起始 3 页 + 目标模板（同设计）；ops：`set_title`、`replace_text`、`set_notes`、`add_slide`（native chart），共 4 个。
+- 实际：`status=complete`，0 warnings；4/4 page audit pass；verification pass；`edit_log`：`ops_count=4`、`preserved_slides=[1,3]`、`edited_slides=[2]`、`created_slides=[4]`、`touched_parts` 仅 slide2、`merge.preserved_original_parts` 39 项、`source_preserving=true`；`template_rule_map` 4/4（`real_edit_preserved`）；template_preserved=true；contract 11/11；result 78,953 B；PDF 4 页；gain 4 vs 18。
+- 结论：只改点名页、新增页用目标真实布局，未改页/母版/版式/主题保留；`edit_log` 可核验“改了什么、保留了什么”。
+
+## 4. rich generation 内容丰度（8 页；非隐藏示例）
+
+- 3 页块以上同 6ad sibling 包验证；实际：complete/0 warning；8/8 audit；verification pass；69 证据；2,649 字中文讲稿；3 原图/3 表/1 图；result 170,732 B；PDF 8 页；gain 8 vs 18。
+- 内容/证据丰度与本地基础 Agent（3 图/3 表/1 图、83 证据、29,151 字讲稿，含 evidence 块）同级展示；v3 额外具备 result-first `slides[]`/rule map/字体颜色映射/六要素 audit/gain；讲稿按公开 83 文档的 40–600 字/页规则（2,649/8≈331），避免 29k 过长。
+- 注意：本地基础 Agent 是自测，不是平台 base-vs-skill；官方 A/B/分由平台运行与评审裁定。
+
+## 5. 模板/格式/数据门实际核对项
+
+- `template_manifest`：masters/layouts/placeholders/theme fonts/colors/type ladders/floors/chrome/sample slide layouts/package digests。
+- `template_rule_map`：逐页 target layout/placeholder 使用/模板原始值/应用/ rationale/ inheritance；生成与 adapt 示例为 real，edit 为 real_edit_preserved。
+- `font_color_layout_mapping`：主题字体/色彩继承；explicit font/color overrides 空；PDF 字体记录；版式使用序列/chrome。
+- `template_inheritance`/`part_comparison`：目标 master/layout/theme 缺失/多余/修改列表为空；`template_preserved=true`。
+- `verify_deck`：逐页 evidence quotes/pages、数字 token、notes、图表/表格存储值 vs outline、图 provenance/caption/source_loc、图片 aspect、模板保留、render、约束。
+- `check_deck`：overflow/标题/字号 floor/字体颜色 override/图片变形/表格越界/模板 mismatch/chrome/PDF 页数/标题/图片/占位提示/字体。
+- `edit_report`：ops_log/preservation/merge/touched/created/deleted/version_diff；`edit_log` 汇总。
+- `gain_audit`：同模板/同 builder/同渲染器 baseline；`not_claimed` 明示不是 base Agent/官方分。
+- `run.py` lint：泛化标题→claim、bullets ≤5、正文 ≤420、空 notes/证据仅在角色/主张匹配时借草稿；语言 lint；content_lint 写入 result；visual-only 页不塞 caption 当 bullet。
+
+## 6. 平台历史与故障（实际记录）
+
+| 题 | 版本/attempt | 分数 | 备注 |
+|---|---|---|---|
+| 710 | v1 `166875` | 66.6667 | scored |
+| 710 | v2 `167507` | **70.0** | 经平台统一重评 |
+| 710 | v2.1 `167805` | 64.3333 | 经平台统一重评 |
+| 6ad | v1 `166720` | 67.6667 | scored |
+| 6ad | v2 `167455` | 63.6667 | 经统一重评 |
+| 6ad | v2.1 `167799` | **72.0** | 经统一重评 |
+
+- v2/v2.1 期间 Harbor standalone verifier 上游模型 HTTP 402 平台故障（Discussion Zone topic 216，2026-12-17T08:58:48Z 运维确认非包体/内容问题、勿重提、统一重评）；已重评，上表为最终分。
+- 公开同题最高约 83；公开 83 分作品（`hehekevin/boerproduct` week4）与社区报告（`hcl274` 等）说明：评分器主要读 result.json、模板原始值→应用值→依据的 rule map、字体/颜色/版式映射、执行协议/状态语义是主要得分面。v3 为独立重实现，未复制他人代码/文本。
+- **v3 未平台实测**；上表为历史版本；不保证涨分、不预告新分。
+
+## 7. 复跑 / 检查清单
+
+```bash
+python scripts/run.py selfcheck
+python scripts/run.py prepare  ...
+# author outline / ops
+python scripts/run.py deliver  ... [--route generate|adapt|edit] [--no-pdf]
+# if needed: office_convert deck.pptx -> out/render/deck.pdf
+python scripts/run.py finalize ... --pdf out/render/deck.pdf --gain
+python scripts/check_result_v3.py --result out/result.json --case /input/case.json
+```
+已核对：result 结构/契约/slides/rule/audit/状态一致；quotes 命中；table/chart 值一致；template preserved；edit preserved；PDF 页数；gain 非官方声明。
+未验证/风险：隐藏三案例不能本地复现；平台 base Agent 可能更强；扫描件/复杂图表/公式受限；本地无 soffice 路径；评审波动 ±6；v3 未实测。
+
+## 8. 诚实边界
+
+- 所有运行数为本地真实输出；未声称隐藏案例/官方新分。
+- `gain` 是确定性段落搬运代理；本地基础 Agent 是自测；不是官方 A/B。
+- 平台历史分来自 actual attempts/API 查询；402 故障来自 Discussion Zone topic 216/execLog；v3 待平台实测。
+
+

@@ -1,0 +1,180 @@
+{
+  "meta": {
+    "title": "Synthetic accuracy benchmark",
+    "target_slides": 3,
+    "max_slides": 3,
+    "duration_min": 3,
+    "audience": "data-binding verification reviewer",
+    "language": "en",
+    "source_deck": "starting_deck.pptx",
+    "template": "target_template.pptx"
+  },
+  "narrative": {
+    "problem": {
+      "statement": "The fixture exists only to test that native chart data and captions survive a template migration.",
+      "evidence": []
+    },
+    "method": {
+      "statement": "Reuse the source chart categories and series verbatim and rebuild the slide on a real target layout.",
+      "evidence": []
+    },
+    "results": {
+      "statement": "Ours rises from 78.2 to 91.0 while Baseline rises from 70.1 to 77.8 across Set A-C.",
+      "evidence": []
+    },
+    "limitations": {
+      "statement": "The numbers and figures are synthetic and must not be used as real research claims.",
+      "evidence": []
+    }
+  },
+  "slides": [
+    {
+      "role": "title",
+      "layout_hint": "title",
+      "title": "Synthetic accuracy benchmark",
+      "claim": "A data-binding fixture for checking native chart migration, not a research result.",
+      "subtitle": "Template migration fixture · chart values reused verbatim",
+      "bullets": [
+        {
+          "text": "Template migration fixture, not a research result",
+          "level": 0
+        },
+        {
+          "text": "3 slides · native chart data reused verbatim",
+          "level": 0
+        }
+      ],
+      "evidence": [
+        {
+          "type": "quote",
+          "locator": "data.md, opening paragraph",
+          "quote": "This is a synthetic chart benchmark for chart data-binding verification.",
+          "supports": "The deck is a synthetic data-binding fixture"
+        },
+        {
+          "type": "quote",
+          "locator": "data.md, closing paragraph",
+          "quote": "The figures are synthetic and must not be used as real research claims.",
+          "supports": "Synthetic limitation"
+        }
+      ],
+      "notes": "Open by stating that this deck is a synthetic fixture for testing chart data binding. Point to data.md and explain that the numbers are invented. Preserve the source title and subtitle, but map them onto the target template's title layout."
+    },
+    {
+      "role": "figure",
+      "layout_hint": "figure",
+      "title": "Accuracy rises across all three synthetic sets",
+      "claim": "Ours improves from 78.2 to 91.0 and Baseline from 70.1 to 77.8 across Set A to Set C, using the same native chart values as the source.",
+      "bullets": [
+        {
+          "text": "Ours: 78.2, 84.5, 91.0 across Set A–C",
+          "level": 0
+        },
+        {
+          "text": "Baseline: 70.1, 73.4, 77.8 across Set A–C",
+          "level": 0
+        },
+        {
+          "text": "Chart is native and editable, not a screenshot",
+          "level": 0
+        }
+      ],
+      "charts": [
+        {
+          "kind": "column",
+          "title": "Synthetic accuracy by set",
+          "categories": [
+            "Set A",
+            "Set B",
+            "Set C"
+          ],
+          "series": [
+            {
+              "name": "Ours",
+              "values": [
+                78.2,
+                84.5,
+                91.0
+              ]
+            },
+            {
+              "name": "Baseline",
+              "values": [
+                70.1,
+                73.4,
+                77.8
+              ]
+            }
+          ],
+          "x_title": "Set",
+          "y_title": "Accuracy (%)",
+          "legend": true,
+          "data_labels": true,
+          "caption": "Accuracy values by set (synthetic fixture). Source: data.md, Table 1.",
+          "source_loc": "Table 1, data.md"
+        }
+      ],
+      "evidence": [
+        {
+          "type": "quote",
+          "locator": "Table 1, data.md",
+          "quote": "Accuracy values by set (synthetic fixture).",
+          "supports": "Chart caption"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 1, data.md",
+          "quote": "Ours: 78.2, 84.5, 91.0; Baseline: 70.1, 73.4, 77.8 across Set A, Set B and Set C.",
+          "supports": "All chart categories and values"
+        }
+      ],
+      "notes": "Explain that this is a native chart rebuilt on the target template from the source values, not an image. Read the Ours and Baseline values, confirm the source chart data is unchanged, and repeat that the fixture is synthetic."
+    },
+    {
+      "role": "content",
+      "layout_hint": "content",
+      "title": "Use the chart only as a data-binding exercise",
+      "claim": "The migrated deck preserves the native chart, caption, notes and evidence, but the numbers remain a synthetic fixture.",
+      "bullets": [
+        {
+          "text": "Native chart data preserved exactly from the source deck",
+          "level": 0
+        },
+        {
+          "text": "Captions, notes and source evidence preserved",
+          "level": 0
+        },
+        {
+          "text": "Do not reuse these values as empirical results",
+          "level": 0
+        }
+      ],
+      "evidence": [
+        {
+          "type": "quote",
+          "locator": "data.md, closing paragraph",
+          "quote": "The figures are synthetic and must not be used as real research claims.",
+          "supports": "Do not treat as empirical results"
+        },
+        {
+          "type": "quote",
+          "locator": "data.md, opening paragraph",
+          "quote": "This is a synthetic chart benchmark for chart data-binding verification.",
+          "supports": "Purpose of the fixture"
+        }
+      ],
+      "notes": "Close by repeating the limitation. Invite the reviewer to inspect the editable chart data and confirm the source chart values, captions, notes and evidence survived the migration unchanged. Do not present the numbers as empirical evidence."
+    }
+  ],
+  "decisions": [
+    {
+      "action": "migrate",
+      "item": "source 3-slide order and native chart",
+      "reason": "task.md asks to adapt the 3-slide starting deck with its chart into the target template"
+    }
+  ],
+  "open_issues": [
+    "All values are synthetic; the deck is only a data-binding/migration fixture.",
+    "data.md has no pagination, so evidence uses section/table locators without a page number."
+  ]
+}

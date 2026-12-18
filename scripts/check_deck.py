@@ -879,7 +879,10 @@ def check_deck(pptx: str, *, template: str | None = None, manifest: str | None =
                     pdf_n = pdf_images[i - 1]["images"] if i - 1 < len(pdf_images) else None
                     if deck_n > 0 and pdf_n == 0:
                         missing_img_pages.append(i)
-                    elif deck_n > 0 and pdf_n is not None and pdf_n != deck_n:
+                    elif deck_n > 0 and pdf_n is not None and pdf_n < deck_n:
+                        # Extra PDF images usually come from the target master/layout
+                        # or a vector chart/tile; only fewer images than the editable
+                        # deck suggests a genuinely missing picture.
                         diff_img_pages.append({"page": i, "deck": deck_n, "pdf": pdf_n})
                 if missing_img_pages:
                     _add(findings, missing_img_pages[0], None, "PDF_IMAGES_MISSING",

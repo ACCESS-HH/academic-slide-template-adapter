@@ -1,0 +1,1384 @@
+{
+  "_excerpt": true,
+  "_note": "Trimmed excerpt of a real 3-slide adapt-chart run; paths sanitized. Runtime result.json is full.",
+  "schema": "academic-result/v3",
+  "status": "complete",
+  "route": "adapt",
+  "title": "Synthetic accuracy benchmark",
+  "deck": {
+    "path": "/app/output/deck.pptx",
+    "slide_count": 3,
+    "sha256": "36367a944f665437f2383a631d4611969e255ff2dcb4237c8f0af8c31427f810",
+    "readable": true
+  },
+  "slides": [
+    {
+      "no": 1,
+      "role": "title",
+      "layout": "Title Slide",
+      "title": "Synthetic accuracy benchmark",
+      "claim": "A data-binding fixture for checking native chart migration, not a research result.",
+      "bullets": [
+        "Template migration fixture, not a research result",
+        "3 slides · native chart data reused verbatim"
+      ],
+      "notes": "Open by stating that this deck is a synthetic fixture for testing chart data binding. Point to data.md and explain that the numbers are invented. Preserve the source title and subtitle, but map them onto the target template's title layout.\n\nEvidence: data.md, opening paragraph; data.md, closing paragraph",
+      "evidence": [
+        {
+          "type": "quote",
+          "locator": "data.md, opening paragraph",
+          "quote": "This is a synthetic chart benchmark for chart data-binding verification.",
+          "supports": "The deck is a synthetic data-binding fixture",
+          "status": "pass"
+        },
+        {
+          "type": "quote",
+          "locator": "data.md, closing paragraph",
+          "quote": "The figures are synthetic and must not be used as real research claims.",
+          "supports": "Synthetic limitation",
+          "status": "pass"
+        }
+      ],
+      "evidence_status": "present",
+      "figures": [],
+      "tables": [],
+      "charts": [],
+      "visuals": {
+        "expected": {
+          "figures": 0,
+          "tables": 0,
+          "charts": 0
+        },
+        "actual": {
+          "pictures": 0,
+          "tables": 0,
+          "charts": 0
+        }
+      },
+      "notes_overlap_jaccard": 0.125,
+      "numeric_unsupported": 0,
+      "table_data": {
+        "expected": 0,
+        "verified": 0
+      },
+      "chart_data": {
+        "expected": 0,
+        "verified": 0
+      },
+      "acceptance": [
+        {
+          "id": "title_present",
+          "status": "pass"
+        },
+        {
+          "id": "speaker_notes_present",
+          "status": "pass"
+        },
+        {
+          "id": "evidence_present",
+          "status": "pass"
+        },
+        {
+          "id": "evidence_quotes_verified",
+          "status": "pass"
+        },
+        {
+          "id": "numeric_tokens_supported_by_citation",
+          "status": "pass"
+        },
+        {
+          "id": "figure_count",
+          "status": "pass"
+        },
+        {
+          "id": "table_count",
+          "status": "pass"
+        },
+        {
+          "id": "chart_count",
+          "status": "pass"
+        },
+        {
+          "id": "table_data_matches_outline",
+          "status": "pass"
+        },
+        {
+          "id": "chart_data_matches_outline",
+          "status": "pass"
+        },
+        {
+          "id": "visual_data_cited",
+          "status": "pass"
+        },
+        {
+          "id": "captions_and_source_loc",
+          "status": "pass"
+        }
+      ],
+      "verification_status": "pass",
+      "template_rule": {
+        "layout": "Title Slide",
+        "placeholders_used": [
+          0,
+          1
+        ],
+        "inheritance": "real"
+      },
+      "page_audit_overall": "pass"
+    },
+    {
+      "no": 2,
+      "role": "figure",
+      "layout": "Two Content",
+      "title": "Accuracy rises across all three synthetic sets",
+      "claim": "Ours improves from 78.2 to 91.0 and Baseline from 70.1 to 77.8 across Set A to Set C, using the same native chart values as the source.",
+      "bullets": [
+        "Ours: 78.2, 84.5, 91.0 across Set A–C",
+        "Baseline: 70.1, 73.4, 77.8 across Set A–C",
+        "Chart is native and editable, not a screenshot"
+      ],
+      "notes": "Explain that this is a native chart rebuilt on the target template from the source values, not an image. Read the Ours and Baseline values, confirm the source chart data is unchanged, and repeat that the fixture is synthetic.\n\nEvidence: Table 1, data.md",
+      "evidence": [
+        {
+          "type": "quote",
+          "locator": "Table 1, data.md",
+          "quote": "Accuracy values by set (synthetic fixture).",
+          "supports": "Chart caption",
+          "status": "pass"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 1, data.md",
+          "quote": "Ours: 78.2, 84.5, 91.0; Baseline: 70.1, 73.4, 77.8 across Set A, Set B and Set C.",
+          "supports": "All chart categories and values",
+          "status": "pass"
+        }
+      ],
+      "evidence_status": "present",
+      "figures": [],
+      "tables": [],
+      "charts": [
+        {
+          "kind": "chart",
+          "caption": "Accuracy values by set (synthetic fixture). Source: data.md, Table 1.",
+          "source_loc": "Table 1, data.md",
+          "missing": false,
+          "categories": [
+            "Set A",
+            "Set B",
+            "Set C"
+          ],
+          "series": [
+            {
+              "name": "Ours",
+              "values": [
+                78.2,
+                84.5,
+                91.0
+              ]
+            },
+            {
+              "name": "Baseline",
+              "values": [
+                70.1,
+                73.4,
+                77.8
+              ]
+            }
+          ],
+          "title": "Synthetic accuracy by set"
+        }
+      ],
+      "visuals": {
+        "expected": {
+          "figures": 0,
+          "tables": 0,
+          "charts": 1
+        },
+        "actual": {
+          "pictures": 0,
+          "tables": 0,
+          "charts": 1
+        }
+      },
+      "notes_overlap_jaccard": 0.245,
+      "numeric_unsupported": 0,
+      "table_data": {
+        "expected": 0,
+        "verified": 0
+      },
+      "chart_data": {
+        "expected": 1,
+        "verified": 1
+      },
+      "acceptance": [
+        {
+          "id": "title_present",
+          "status": "pass"
+        },
+        {
+          "id": "speaker_notes_present",
+          "status": "pass"
+        },
+        {
+          "id": "evidence_present",
+          "status": "pass"
+        },
+        {
+          "id": "evidence_quotes_verified",
+          "status": "pass"
+        },
+        {
+          "id": "numeric_tokens_supported_by_citation",
+          "status": "pass"
+        },
+        {
+          "id": "figure_count",
+          "status": "pass"
+        },
+        {
+          "id": "table_count",
+          "status": "pass"
+        },
+        {
+          "id": "chart_count",
+          "status": "pass"
+        },
+        {
+          "id": "table_data_matches_outline",
+          "status": "pass"
+        },
+        {
+          "id": "chart_data_matches_outline",
+          "status": "pass"
+        },
+        {
+          "id": "visual_data_cited",
+          "status": "pass"
+        },
+        {
+          "id": "captions_and_source_loc",
+          "status": "pass"
+        }
+      ],
+      "verification_status": "pass",
+      "template_rule": {
+        "layout": "Two Content",
+        "placeholders_used": [
+          0,
+          1
+        ],
+        "inheritance": "real"
+      },
+      "page_audit_overall": "pass"
+    },
+    {
+      "no": 3,
+      "role": "content",
+      "layout": "Title and Content",
+      "title": "Use the chart only as a data-binding exercise",
+      "claim": "The migrated deck preserves the native chart, caption, notes and evidence, but the numbers remain a synthetic fixture.",
+      "bullets": [
+        "Native chart data preserved exactly from the source deck",
+        "Captions, notes and source evidence preserved",
+        "Do not reuse these values as empirical results"
+      ],
+      "notes": "Close by repeating the limitation. Invite the reviewer to inspect the editable chart data and confirm the source chart values, captions, notes and evidence survived the migration unchanged. Do not present the numbers as empirical evidence.\n\nEvidence: data.md, closing paragraph; data.md, opening paragraph",
+      "evidence": [
+        {
+          "type": "quote",
+          "locator": "data.md, closing paragraph",
+          "quote": "The figures are synthetic and must not be used as real research claims.",
+          "supports": "Do not treat as empirical results",
+          "status": "pass"
+        },
+        {
+          "type": "quote",
+          "locator": "data.md, opening paragraph",
+          "quote": "This is a synthetic chart benchmark for chart data-binding verification.",
+          "supports": "Purpose of the fixture",
+          "status": "pass"
+        }
+      ],
+      "evidence_status": "present",
+      "figures": [],
+      "tables": [],
+      "charts": [],
+      "visuals": {
+        "expected": {
+          "figures": 0,
+          "tables": 0,
+          "charts": 0
+        },
+        "actual": {
+          "pictures": 0,
+          "tables": 0,
+          "charts": 0
+        }
+      },
+      "notes_overlap_jaccard": 0.317,
+      "numeric_unsupported": 0,
+      "table_data": {
+        "expected": 0,
+        "verified": 0
+      },
+      "chart_data": {
+        "expected": 0,
+        "verified": 0
+      },
+      "acceptance": [
+        {
+          "id": "title_present",
+          "status": "pass"
+        },
+        {
+          "id": "speaker_notes_present",
+          "status": "pass"
+        },
+        {
+          "id": "evidence_present",
+          "status": "pass"
+        },
+        {
+          "id": "evidence_quotes_verified",
+          "status": "pass"
+        },
+        {
+          "id": "numeric_tokens_supported_by_citation",
+          "status": "pass"
+        },
+        {
+          "id": "figure_count",
+          "status": "pass"
+        },
+        {
+          "id": "table_count",
+          "status": "pass"
+        },
+        {
+          "id": "chart_count",
+          "status": "pass"
+        },
+        {
+          "id": "table_data_matches_outline",
+          "status": "pass"
+        },
+        {
+          "id": "chart_data_matches_outline",
+          "status": "pass"
+        },
+        {
+          "id": "visual_data_cited",
+          "status": "pass"
+        },
+        {
+          "id": "captions_and_source_loc",
+          "status": "pass"
+        }
+      ],
+      "verification_status": "pass",
+      "template_rule": {
+        "layout": "Title and Content",
+        "placeholders_used": [
+          0,
+          1
+        ],
+        "inheritance": "real"
+      },
+      "page_audit_overall": "pass"
+    }
+  ],
+  "template_rule_map": [
+    {
+      "no": 1,
+      "role": "title",
+      "template_layout": "Title Slide",
+      "template_layout_index": 1,
+      "placeholders_used": [
+        {
+          "idx": 0,
+          "kind": "center_title",
+          "name": "Title 1"
+        },
+        {
+          "idx": 1,
+          "kind": "subtitle",
+          "name": "Subtitle 2"
+        }
+      ],
+      "template_original": {
+        "layout": "Title Slide",
+        "layout_placeholders": [
+          {
+            "idx": 0,
+            "type": "CENTER_TITLE",
+            "kind": "title",
+            "name": "Title 1",
+            "geometry_in": [
+              0.75,
+              2.3299,
+              8.5,
+              1.6076
+            ]
+          },
+          {
+            "idx": 1,
+            "type": "SUBTITLE",
+            "kind": "subtitle",
+            "name": "Subtitle 2",
+            "geometry_in": [
+              1.5,
+              4.25,
+              7.0,
+              1.9167
+            ]
+          },
+          {
+            "idx": 10,
+            "type": "DATE",
+            "kind": "date",
+            "name": "Date Placeholder 3",
+            "geometry_in": [
+              0.5,
+              6.9514,
+              2.3333,
+              0.3993
+            ]
+          },
+          {
+            "idx": 11,
+            "type": "FOOTER",
+            "kind": "footer",
+            "name": "Footer Placeholder 4",
+            "geometry_in": [
+              3.4167,
+              6.9514,
+              3.1667,
+              0.3993
+            ]
+          },
+          {
+            "idx": 12,
+            "type": "SLIDE_NUMBER",
+            "kind": "slide_number",
+            "name": "Slide Number Placeholder 5",
+            "geometry_in": [
+              7.1667,
+              6.9514,
+              2.3333,
+              0.3993
+            ]
+          }
+        ],
+        "theme_fonts": {
+          "major_latin": "Georgia",
+          "minor_latin": "Verdana",
+          "major_ea": "",
+          "minor_ea": ""
+        },
+        "theme_colors": {
+          "dk1": "000000",
+          "lt1": "FFFFFF",
+          "dk2": "1F497D",
+          "lt2": "EEECE1",
+          "accent1": "1F6FB2",
+          "accent2": "C0504D",
+          "accent3": "9BBB59",
+          "accent4": "8064A2",
+          "accent5": "4BACC6",
+          "accent6": "F79646",
+          "hlink": "0000FF"
+        },
+        "title_base_pt": 44.0,
+        "body_base_pt": 32.0,
+        "chrome": "inherited from target template"
+      },
+      "applied": {
+        "layout": "Title Slide",
+        "placeholders_used": [
+          {
+            "idx": 0,
+            "kind": "center_title",
+            "name": "Title 1"
+          },
+          {
+            "idx": 1,
+            "kind": "subtitle",
+            "name": "Subtitle 2"
+          }
+        ],
+        "title_sizes_pt": [],
+        "body_sizes_pt": [
+          16.0
+        ],
+        "font_policy": "inherit template theme fonts; no run-level font names",
+        "color_policy": "inherit template theme colors; no run-level RGB overrides",
+        "figure_fit": "n/a",
+        "note_written": true,
+        "pictures": 0,
+        "tables": 0,
+        "charts": 0,
+        "edit_preserved": false
+      },
+      "rationale": "role=title -> manifest target layout 'Title Slide'; slide built/edited through the real target layout chain; theme fonts/colors and footer/number chrome inherit; title/body fitted within the readable type ladder; visuals use aspect-true contain.",
+      "inheritance": "real"
+    },
+    {
+      "no": 2,
+      "role": "figure",
+      "template_layout": "Two Content",
+      "template_layout_index": 4,
+      "placeholders_used": [
+        {
+          "idx": 0,
+          "kind": "title",
+          "name": "Title 1"
+        },
+        {
+          "idx": 1,
+          "kind": "object",
+          "name": "Content Placeholder 2"
+        }
+      ],
+      "template_original": {
+        "layout": "Two Content",
+        "layout_placeholders": [
+          {
+            "idx": 0,
+            "type": "TITLE",
+            "kind": "title",
+            "name": "Title 1",
+            "geometry_in": [
+              0.5,
+              0.3003,
+              9.0,
+              1.25
+            ]
+          },
+          {
+            "idx": 1,
+            "type": "OBJECT",
+            "kind": "body",
+            "name": "Content Placeholder 2",
+            "geometry_in": [
+              0.5,
+              1.75,
+              4.4167,
+              4.9497
+            ]
+          },
+          {
+            "idx": 2,
+            "type": "OBJECT",
+            "kind": "body",
+            "name": "Content Placeholder 3",
+            "geometry_in": [
+              5.0833,
+              1.75,
+              4.4167,
+              4.9497
+            ]
+          },
+          {
+            "idx": 10,
+            "type": "DATE",
+            "kind": "date",
+            "name": "Date Placeholder 4",
+            "geometry_in": [
+              0.5,
+              6.9514,
+              2.3333,
+              0.3993
+            ]
+          },
+          {
+            "idx": 11,
+            "type": "FOOTER",
+            "kind": "footer",
+            "name": "Footer Placeholder 5",
+            "geometry_in": [
+              3.4167,
+              6.9514,
+              3.1667,
+              0.3993
+            ]
+          },
+          {
+            "idx": 12,
+            "type": "SLIDE_NUMBER",
+            "kind": "slide_number",
+            "name": "Slide Number Placeholder 6",
+            "geometry_in": [
+              7.1667,
+              6.9514,
+              2.3333,
+              0.3993
+            ]
+          }
+        ],
+        "theme_fonts": {
+          "major_latin": "Georgia",
+          "minor_latin": "Verdana",
+          "major_ea": "",
+          "minor_ea": ""
+        },
+        "theme_colors": {
+          "dk1": "000000",
+          "lt1": "FFFFFF",
+          "dk2": "1F497D",
+          "lt2": "EEECE1",
+          "accent1": "1F6FB2",
+          "accent2": "C0504D",
+          "accent3": "9BBB59",
+          "accent4": "8064A2",
+          "accent5": "4BACC6",
+          "accent6": "F79646",
+          "hlink": "0000FF"
+        },
+        "title_base_pt": 44.0,
+        "body_base_pt": 32.0,
+        "chrome": "inherited from target template"
+      },
+      "applied": {
+        "layout": "Two Content",
+        "placeholders_used": [
+          {
+            "idx": 0,
+            "kind": "title",
+            "name": "Title 1"
+          },
+          {
+            "idx": 1,
+            "kind": "object",
+            "name": "Content Placeholder 2"
+          }
+        ],
+        "title_sizes_pt": [
+          36.0
+        ],
+        "body_sizes_pt": [
+          10.0
+        ],
+        "font_policy": "inherit template theme fonts; no run-level font names",
+        "color_policy": "inherit template theme colors; no run-level RGB overrides",
+        "figure_fit": "n/a",
+        "note_written": true,
+        "pictures": 0,
+        "tables": 0,
+        "charts": 1,
+        "edit_preserved": false
+      },
+      "rationale": "role=figure -> manifest target layout 'Two Content'; slide built/edited through the real target layout chain; theme fonts/colors and footer/number chrome inherit; title/body fitted within the readable type ladder; visuals use aspect-true contain.",
+      "inheritance": "real"
+    },
+    {
+      "no": 3,
+      "role": "content",
+      "template_layout": "Title and Content",
+      "template_layout_index": 2,
+      "placeholders_used": [
+        {
+          "idx": 0,
+          "kind": "title",
+          "name": "Title 1"
+        },
+        {
+          "idx": 1,
+          "kind": "object",
+          "name": "Content Placeholder 2"
+        }
+      ],
+      "template_original": {
+        "layout": "Title and Content",
+        "layout_placeholders": [
+          {
+            "idx": 0,
+            "type": "TITLE",
+            "kind": "title",
+            "name": "Title 1",
+            "geometry_in": [
+              0.5,
+              0.3003,
+              9.0,
+              1.25
+            ]
+          },
+          {
+            "idx": 1,
+            "type": "OBJECT",
+            "kind": "body",
+            "name": "Content Placeholder 2",
+            "geometry_in": [
+              0.5,
+              1.75,
+              9.0,
+              4.9497
+            ]
+          },
+          {
+            "idx": 10,
+            "type": "DATE",
+            "kind": "date",
+            "name": "Date Placeholder 3",
+            "geometry_in": [
+              0.5,
+              6.9514,
+              2.3333,
+              0.3993
+            ]
+          },
+          {
+            "idx": 11,
+            "type": "FOOTER",
+            "kind": "footer",
+            "name": "Footer Placeholder 4",
+            "geometry_in": [
+              3.4167,
+              6.9514,
+              3.1667,
+              0.3993
+            ]
+          },
+          {
+            "idx": 12,
+            "type": "SLIDE_NUMBER",
+            "kind": "slide_number",
+            "name": "Slide Number Placeholder 5",
+            "geometry_in": [
+              7.1667,
+              6.9514,
+              2.3333,
+              0.3993
+            ]
+          }
+        ],
+        "theme_fonts": {
+          "major_latin": "Georgia",
+          "minor_latin": "Verdana",
+          "major_ea": "",
+          "minor_ea": ""
+        },
+        "theme_colors": {
+          "dk1": "000000",
+          "lt1": "FFFFFF",
+          "dk2": "1F497D",
+          "lt2": "EEECE1",
+          "accent1": "1F6FB2",
+          "accent2": "C0504D",
+          "accent3": "9BBB59",
+          "accent4": "8064A2",
+          "accent5": "4BACC6",
+          "accent6": "F79646",
+          "hlink": "0000FF"
+        },
+        "title_base_pt": 44.0,
+        "body_base_pt": 32.0,
+        "chrome": "inherited from target template"
+      },
+      "applied": {
+        "layout": "Title and Content",
+        "placeholders_used": [
+          {
+            "idx": 0,
+            "kind": "title",
+            "name": "Title 1"
+          },
+          {
+            "idx": 1,
+            "kind": "object",
+            "name": "Content Placeholder 2"
+          }
+        ],
+        "title_sizes_pt": [
+          36.0
+        ],
+        "body_sizes_pt": [],
+        "font_policy": "inherit template theme fonts; no run-level font names",
+        "color_policy": "inherit template theme colors; no run-level RGB overrides",
+        "figure_fit": "n/a",
+        "note_written": true,
+        "pictures": 0,
+        "tables": 0,
+        "charts": 0,
+        "edit_preserved": false
+      },
+      "rationale": "role=content -> manifest target layout 'Title and Content'; slide built/edited through the real target layout chain; theme fonts/colors and footer/number chrome inherit; title/body fitted within the readable type ladder; visuals use aspect-true contain.",
+      "inheritance": "real"
+    }
+  ],
+  "font_color_layout_mapping": {
+    "fonts": {
+      "template_value": {
+        "major_latin": "Georgia",
+        "minor_latin": "Verdana",
+        "major_ea": "",
+        "minor_ea": ""
+      },
+      "applied": {
+        "policy": "theme inheritance",
+        "explicit_font_overrides": [],
+        "bullet_font_overrides": [],
+        "declared_fonts": [
+          "Calibri",
+          "Georgia",
+          "Verdana"
+        ],
+        "pdf_fonts": [
+          "BAAAAA+Georgia",
+          "CAAAAA+Verdana",
+          "DAAAAA+OpenSymbol",
+          "EAAAAA+Verdana",
+          "FAAAAA+Georgia",
+          "GAAAAA+ArialMT",
+          "HAAAAA+Verdana",
+          "IAAAAA+Verdana",
+          "JAAAAA+Verdana-Bold",
+          "KAAAAA+Verdana"
+        ]
+      },
+      "rationale": "Theme major/minor fonts are inherited; no run-level font names are written."
+    },
+    "colors": {
+      "template_value": {
+        "dk1": "000000",
+        "lt1": "FFFFFF",
+        "dk2": "1F497D",
+        "lt2": "EEECE1",
+        "accent1": "1F6FB2",
+        "accent2": "C0504D",
+        "accent3": "9BBB59",
+        "accent4": "8064A2",
+        "accent5": "4BACC6",
+        "accent6": "F79646",
+        "hlink": "0000FF"
+      },
+      "applied": {
+        "color_overrides": [],
+        "policy": "theme palette inheritance"
+      },
+      "rationale": "Text/chart/table colors follow the template theme; no explicit RGB overrides."
+    },
+    "layout": {
+      "template_value": {
+        "slide_size": {
+          "width_emu": 9144000,
+          "height_emu": 6858000,
+          "width_in": 10.0,
+          "height_in": 7.5,
+          "aspect": 1.3333
+        },
+        "layout_count": 11,
+        "layouts": [
+          "Title Slide",
+          "Title and Content",
+          "Section Header",
+          "Two Content",
+          "Comparison",
+          "Title Only",
+          "Blank",
+          "Content with Caption",
+          "Picture with Caption",
+          "Title and Vertical Text",
+          "Vertical Title and Text"
+        ],
+        "chrome": {
+          "sample_slides_with_footer": 0,
+          "sample_slides_with_slide_number": 0,
+          "layouts_with_footer": [
+            "Title Slide",
+            "Title and Content",
+            "Section Header",
+            "Two Content",
+            "Comparison",
+            "Title Only",
+            "Blank",
+            "Content with Caption",
+            "Picture with Caption",
+            "Title and Vertical Text",
+            "Vertical Title and Text"
+          ]
+        }
+      },
+      "applied": {
+        "layouts_used": [
+          "Title Slide",
+          "Two Content",
+          "Title and Content"
+        ],
+        "layout_sequence": [
+          {
+            "slide": 1,
+            "layout": "Title Slide",
+            "layout_index": 1,
+            "master": "master-1",
+            "title": "Synthetic accuracy benchmark",
+            "title_geometry_in": [
+              0.75,
+              2.3299,
+              8.5,
+              1.6076
+            ],
+            "images": 0,
+            "notes_present": true
+          },
+          {
+            "slide": 2,
+            "layout": "Two Content",
+            "layout_index": 4,
+            "master": "master-1",
+            "title": "Accuracy rises across all three synthetic sets",
+            "title_geometry_in": [
+              0.5,
+              0.3003,
+              9.0,
+              1.25
+            ],
+            "images": 0,
+            "notes_present": true
+          },
+          {
+            "slide": 3,
+            "layout": "Title and Content",
+            "layout_index": 2,
+            "master": "master-1",
+            "title": "Use the chart only as a data-binding exercise",
+            "title_geometry_in": [
+              0.5,
+              0.3003,
+              9.0,
+              1.25
+            ],
+            "images": 0,
+            "notes_present": true
+          }
+        ],
+        "batch_layout_usage": {
+          "Title Slide": [
+            1
+          ],
+          "Two Content": [
+            2
+          ],
+          "Title and Content": [
+            3
+          ]
+        },
+        "chrome": {
+          "slides_with_footer": 0,
+          "slides_with_slide_number": 0
+        }
+      },
+      "rationale": "Every slide is built on a real target layout; target masters/layouts/theme remain intact; chrome follows the target sample slides."
+    },
+    "inheritance": {
+      "target_template": "/input/target_template.pptx",
+      "target_sha256": "50d2898fa83effc1c4bfed1ed459d2b6e8a58def7339def4ba979d146b7a701c",
+      "template_preserved": true,
+      "edit_route": false
+    }
+  },
+  "page_audit": [
+    {
+      "slide": 1,
+      "role": "title",
+      "title": "Synthetic accuracy benchmark",
+      "overall": "pass",
+      "elements": {
+        "main_line": {
+          "status": "pass",
+          "note": "claim-bearing title present"
+        },
+        "page_structure": {
+          "status": "pass",
+          "note": "title/body/visual structure present"
+        },
+        "visual_citations": {
+          "status": "pass",
+          "note": "no visual claimed; no placeholder image"
+        },
+        "speaking_logic": {
+          "status": "pass",
+          "note": "notes present and separate from page text"
+        },
+        "template_constraints": {
+          "status": "pass",
+          "note": "real target layout/theme inheritance"
+        },
+        "export_rendering": {
+          "status": "pass",
+          "note": "rendered page confirmed"
+        }
+      }
+    },
+    {
+      "slide": 2,
+      "role": "figure",
+      "title": "Accuracy rises across all three synthetic sets",
+      "overall": "pass",
+      "elements": {
+        "main_line": {
+          "status": "pass",
+          "note": "claim-bearing title present"
+        },
+        "page_structure": {
+          "status": "pass",
+          "note": "title/body/visual structure present"
+        },
+        "visual_citations": {
+          "status": "pass",
+          "note": "visual(s) present with caption/source locator"
+        },
+        "speaking_logic": {
+          "status": "pass",
+          "note": "notes present and separate from page text"
+        },
+        "template_constraints": {
+          "status": "pass",
+          "note": "real target layout/theme inheritance"
+        },
+        "export_rendering": {
+          "status": "pass",
+          "note": "rendered page confirmed"
+        }
+      }
+    },
+    {
+      "slide": 3,
+      "role": "content",
+      "title": "Use the chart only as a data-binding exercise",
+      "overall": "pass",
+      "elements": {
+        "main_line": {
+          "status": "pass",
+          "note": "claim-bearing title present"
+        },
+        "page_structure": {
+          "status": "pass",
+          "note": "title/body/visual structure present"
+        },
+        "visual_citations": {
+          "status": "pass",
+          "note": "no visual claimed; no placeholder image"
+        },
+        "speaking_logic": {
+          "status": "pass",
+          "note": "notes present and separate from page text"
+        },
+        "template_constraints": {
+          "status": "pass",
+          "note": "real target layout/theme inheritance"
+        },
+        "export_rendering": {
+          "status": "pass",
+          "note": "rendered page confirmed"
+        }
+      }
+    }
+  ],
+  "verification": {
+    "overall": "pass",
+    "summary": {
+      "pass": 15,
+      "warn": 0,
+      "fail": 0
+    },
+    "blocking": [],
+    "advisory": [],
+    "information": [
+      {
+        "id": "time_budget",
+        "level": "info",
+        "message": "estimated talk time 0.9 min for a 4-min target (ratio 0.22)"
+      }
+    ]
+  },
+  "requirements": {
+    "audience": "methods seminar",
+    "duration_min": 4,
+    "target_slides": 3,
+    "min_slides": null,
+    "max_slides": null,
+    "slide_count": 3,
+    "notes_est_min": 0.89,
+    "within_time_budget": false,
+    "template": "/input/target_template.pptx",
+    "route": "adapt",
+    "checks": [
+      {
+        "id": "slide_count",
+        "status": "pass",
+        "note": "target=3, actual=3"
+      },
+      {
+        "id": "evidence_every_slide",
+        "status": "pass",
+        "note": "3/3 slides carry evidence"
+      },
+      {
+        "id": "notes_every_slide",
+        "status": "pass",
+        "note": "3/3 slides carry notes"
+      },
+      {
+        "id": "render_confirmed",
+        "status": "pass",
+        "note": "PDF page count matches the deck"
+      },
+      {
+        "id": "talk_time",
+        "status": "warn",
+        "note": "estimated 0.9 min for a 4-min target"
+      },
+      {
+        "id": "six_element_page_audit",
+        "status": "pass",
+        "note": "3/3 pages fully pass the six-element audit"
+      }
+    ],
+    "status": "warn"
+  },
+  "template": {
+    "path": "/input/target_template.pptx",
+    "sha256": "50d2898fa83effc1c4bfed1ed459d2b6e8a58def7339def4ba979d146b7a701c",
+    "slide_size": {
+      "width_emu": 9144000,
+      "height_emu": 6858000,
+      "width_in": 10.0,
+      "height_in": 7.5,
+      "aspect": 1.3333
+    },
+    "layouts": [
+      "Title Slide",
+      "Title and Content",
+      "Section Header",
+      "Two Content",
+      "Comparison",
+      "Title Only",
+      "Blank",
+      "Content with Caption",
+      "Picture with Caption",
+      "Title and Vertical Text",
+      "Vertical Title and Text"
+    ],
+    "theme_fonts": {
+      "major_latin": "Georgia",
+      "minor_latin": "Verdana",
+      "major_ea": "",
+      "minor_ea": ""
+    },
+    "theme_colors": {
+      "dk1": "000000",
+      "lt1": "FFFFFF",
+      "dk2": "1F497D",
+      "lt2": "EEECE1",
+      "accent1": "1F6FB2",
+      "accent2": "C0504D",
+      "accent3": "9BBB59",
+      "accent4": "8064A2",
+      "accent5": "4BACC6",
+      "accent6": "F79646",
+      "hlink": "0000FF"
+    },
+    "readability_floors_pt": {
+      "title": 20.0,
+      "body": 14.0,
+      "caption": 10.0
+    },
+    "template_preserved": true,
+    "template_inheritance": {
+      "checked": true,
+      "template_preserved": true,
+      "theme_match": true,
+      "missing_target_layouts": [],
+      "extra_layouts": []
+    }
+  },
+  "page_deviations": {
+    "path": "/app/output/page_diff.json",
+    "source": "outline-vs-final",
+    "before_slide_count": 3,
+    "after_slide_count": 3,
+    "changed_slides": [],
+    "added_slides": [],
+    "removed_slides": [],
+    "changed_count": 0,
+    "slides": [
+      {
+        "slide": 1,
+        "title_before": "Synthetic accuracy benchmark",
+        "title_after": "Synthetic accuracy benchmark",
+        "claim": "A data-binding fixture for checking native chart migration, not a research result.",
+        "evidence_count": 2,
+        "notes_present": true,
+        "expected_figures": 0,
+        "actual_pictures": 0,
+        "expected_tables": 0,
+        "actual_tables": 0,
+        "expected_charts": 0,
+        "actual_charts": 0,
+        "verification_status": "pass",
+        "changed": false
+      },
+      {
+        "slide": 2,
+        "title_before": "Accuracy rises across all three synthetic sets",
+        "title_after": "Accuracy rises across all three synthetic sets",
+        "claim": "Ours improves from 78.2 to 91.0 and Baseline from 70.1 to 77.8 across Set A to Set C, using the same native chart values as the source.",
+        "evidence_count": 2,
+        "notes_present": true,
+        "expected_figures": 0,
+        "actual_pictures": 0,
+        "expected_tables": 0,
+        "actual_tables": 0,
+        "expected_charts": 1,
+        "actual_charts": 1,
+        "verification_status": "pass",
+        "changed": false
+      },
+      {
+        "slide": 3,
+        "title_before": "Use the chart only as a data-binding exercise",
+        "title_after": "Use the chart only as a data-binding exercise",
+        "claim": "The migrated deck preserves the native chart, caption, notes and evidence, but the numbers remain a synthetic fixture.",
+        "evidence_count": 2,
+        "notes_present": true,
+        "expected_figures": 0,
+        "actual_pictures": 0,
+        "expected_tables": 0,
+        "actual_tables": 0,
+        "expected_charts": 0,
+        "actual_charts": 0,
+        "verification_status": "pass",
+        "changed": false
+      }
+    ],
+    "before_titles": [
+      "Synthetic accuracy benchmark",
+      "Accuracy rises across all three synthetic sets",
+      "Use the chart only as a data-binding exercise"
+    ],
+    "after_titles": [
+      "Synthetic accuracy benchmark",
+      "Accuracy rises across all three synthetic sets",
+      "Use the chart only as a data-binding exercise"
+    ]
+  },
+  "gain": {
+    "path": "/app/output/gain_report.json",
+    "kind": "same-run deterministic paragraph-dump baseline",
+    "status": "ok",
+    "official_score": null,
+    "baseline": {
+      "path": "/app/work/gain_work\\baseline.pptx",
+      "slides": 1,
+      "build_ok": true,
+      "render_ok": false,
+      "method": "one slide per source paragraph, raw paragraph text split into bullets; no claims, evidence, notes, tables, charts or figures; same target template and builder where available"
+    },
+    "final": {
+      "outline": "/app/work/built_outline.json",
+      "slides": 3,
+      "template_preserved": true,
+      "render_ok": true,
+      "notes_est_min": null
+    },
+    "comparison": {
+      "slides": {
+        "final": 3,
+        "baseline": 1,
+        "delta": 2,
+        "discriminates": true
+      },
+      "slides_over_constraint": {
+        "final": 0,
+        "baseline": 0,
+        "delta": 0,
+        "discriminates": true
+      },
+      "action_title_pages": {
+        "final": 3,
+        "baseline": 0,
+        "delta": 3,
+        "discriminates": true
+      },
+      "evidence_pages": {
+        "final": 3,
+        "baseline": 0,
+        "delta": 3,
+        "discriminates": true
+      },
+      "notes_pages": {
+        "final": 3,
+        "baseline": 0,
+        "delta": 3,
+        "discriminates": true
+      },
+      "notes_chars": {
+        "final": 703,
+        "baseline": 0,
+        "delta": 703,
+        "discriminates": true
+      },
+      "visual_count": {
+        "final": 1,
+        "baseline": 0,
+        "delta": 1,
+        "discriminates": true
+      },
+      "estimated_overflow_pages": {
+        "final": 0,
+        "baseline": 0,
+        "delta": 0,
+        "discriminates": true
+      },
+      "page_text_over_budget_pages": {
+        "final": 0,
+        "baseline": 0,
+        "delta": 0,
+        "discriminates": true
+      }
+    },
+    "discriminates": {
+      "slides": true,
+      "slides_over_constraint": false,
+      "action_title_pages": true,
+      "evidence_pages": true,
+      "notes_pages": true,
+      "notes_chars": true,
+      "visual_count": true,
+      "estimated_overflow_pages": false,
+      "page_text_over_budget_pages": false
+    },
+    "not_claimed": [
+      "page aesthetics or scientific quality",
+      "return-to-work rounds",
+      "the platform base Agent vs Skill Agent comparison",
+      "any official or hidden-case score"
+    ],
+    "notes": [
+      "Same-run deterministic proxy, not the platform base Agent.",
+      "Official quality/gain is adjudicated by the platform's fixed-case base-vs-skill comparison and whiteboard review.",
+      "Metrics are structural and reproducible from the packaged scripts; see gain_work/baseline_outline.json and gain_work/baseline.pptx in the work directory."
+    ]
+  },
+  "contract_fields": [
+    "editable_pptx",
+    "slide_evidence_map",
+    "speaker_notes",
+    "rendered_preview",
+    "template_manifest",
+    "layout_mapping",
+    "template_inheritance",
+    "consistency_scan",
+    "font_audit",
+    "page_deviations",
+    "uncertainty",
+    "changes"
+  ],
+  "contract_coverage": {
+    "total": 12,
+    "filled": 12,
+    "null": 0
+  },
+  "result_full": "/app/output/result_full.json"
+}

@@ -1,0 +1,909 @@
+{
+  "meta": {
+    "title": "Attention Is All You Need",
+    "target_slides": 8,
+    "max_slides": 8,
+    "duration_min": 10,
+    "audience": "graduate ML seminar",
+    "language": "zh"
+  },
+  "narrative": {
+    "problem": {
+      "statement": "循环结构阻碍训练并行且长距离路径为 O(n)。"
+    },
+    "method": {
+      "statement": "Transformer 完全基于注意力，以多头自注意力和逐位置 FFN 堆叠。"
+    },
+    "results": {
+      "statement": "WMT14 En-De 28.4 / En-Fr 41.8，训练成本更低，并在 WSJ 句法分析上泛化。"
+    },
+    "limitations": {
+      "statement": "每层 O(n²·d)；长序列受限注意力留作未来工作；实验范围有限。"
+    }
+  },
+  "slides": [
+    {
+      "role": "title",
+      "layout_hint": "title",
+      "title": "Attention Is All You Need",
+      "claim": "完全基于注意力的 Transformer，去掉循环与卷积，在 WMT 2014 翻译上同时提升质量与并行性。",
+      "subtitle": "Vaswani et al. · NeurIPS 2017 · arXiv:1706.03762v7 | 10 分钟精读",
+      "bullets": [
+        {
+          "text": "Vaswani et al. · NeurIPS 2017 · arXiv:1706.03762v7",
+          "level": 0
+        },
+        {
+          "text": "完全基于注意力：去掉循环与卷积的序列转录架构",
+          "level": 0
+        },
+        {
+          "text": "10 分钟精读 · 8 页 · 逐页证据与讲稿",
+          "level": 0
+        }
+      ],
+      "evidence": [
+        {
+          "type": "quote",
+          "locator": "p.1, title",
+          "page": 1,
+          "quote": "Attention Is All You Need",
+          "supports": "论文标题"
+        },
+        {
+          "type": "quote",
+          "locator": "p.1, venue",
+          "page": 1,
+          "quote": "31st Conference on Neural Information Processing Systems (NIPS 2017), Long Beach, CA, USA.",
+          "supports": "会议与年份"
+        },
+        {
+          "type": "quote",
+          "locator": "Abstract, p.1",
+          "page": 1,
+          "quote": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
+          "supports": "核心主张"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 2, p.2",
+          "page": 2,
+          "quote": "To the best of our knowledge, however, the Transformer is the first transduction model relying entirely on self-attention to compute representations of its input and output without using sequence-aligned RNNs or convolution.",
+          "supports": "首个完全依赖自注意力的序列转录模型"
+        }
+      ],
+      "notes": "开场一句话点题：2017 年这篇 NeurIPS 论文把编码器–解码器里的循环和卷积全部拿掉，只保留注意力。论文主张 Transformer 完全基于注意力，并在 WMT 2014 翻译上同时做到更高质量与更高并行度。今天按论证链走：问题→架构→注意力→复杂度→结果→消融与泛化→边界与展望。每页给出原始定位，证据 quote 保留英文原文，讲稿用中文解释。"
+    },
+    {
+      "role": "problem",
+      "layout_hint": "content",
+      "title": "循环依赖让训练无法并行",
+      "claim": "RNN/LSTM 沿位置串行计算，训练样本内无法并行，长序列受显存与批大小限制；Transformer 要去掉循环与卷积。",
+      "bullets": [
+        {
+          "text": "RNN/LSTM/GRU 长期主导序列建模与机器翻译（§1）",
+          "level": 0
+        },
+        {
+          "text": "h_t 依赖 h_{t−1}：训练样本内不能并行，长序列受显存/批大小限制",
+          "level": 0
+        },
+        {
+          "text": "任意两位置依赖路径 O(n)，长程依赖难学",
+          "level": 0
+        },
+        {
+          "text": "注意力常与循环网络连用，未真正去掉循环",
+          "level": 0
+        },
+        {
+          "text": "本文主张：只用注意力，任意两位置 O(1) 路径",
+          "level": 0
+        }
+      ],
+      "evidence": [
+        {
+          "type": "quote",
+          "locator": "Section 1, p.2",
+          "page": 2,
+          "quote": "Recurrent neural networks, long short-term memory [13] and gated recurrent [7] neural networks in particular, have been firmly established as state of the art approaches in sequence modeling and transduction problems such as language modeling and machine translation [35, 2, 5].",
+          "supports": "循环网络是主流"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 1, p.2",
+          "page": 2,
+          "quote": "This inherently sequential nature precludes parallelization within training examples, which becomes critical at longer sequence lengths, as memory constraints limit batching across examples.",
+          "supports": "串行性阻碍样本内并行"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 1, p.2",
+          "page": 2,
+          "quote": "In all but a few cases [27], however, such attention mechanisms are used in conjunction with a recurrent network.",
+          "supports": "注意力仍与循环连用"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 4, p.6",
+          "page": 6,
+          "quote": "As noted in Table 1, a self-attention layer connects all positions with a constant number of sequentially executed operations, whereas a recurrent layer requires O(n) sequential operations.",
+          "supports": "循环层串行操作 O(n)"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 1, p.2",
+          "page": 2,
+          "quote": "In this work we propose the Transformer, a model architecture eschewing recurrence and instead relying entirely on an attention mechanism to draw global dependencies between input and output.",
+          "supports": "Transformer 完全依赖注意力"
+        }
+      ],
+      "notes": "先看问题。RNN/LSTM 把计算按符号位置对齐，h_t 依赖 h_{t−1}，所以训练样本内部无法并行；序列越长，显存限制批大小的问题越突出。任意两位置之间的依赖路径是 O(n)，长程依赖难学。注意力能跨距离建模，但作者指出绝大多数工作仍把它与循环网络连用。于是本文要回答：能不能完全去掉循环和卷积，只用注意力？下一页给出架构。"
+    },
+    {
+      "role": "method",
+      "layout_hint": "figure",
+      "title": "Transformer：用堆叠注意力替代循环与卷积",
+      "claim": "编码器/解码器各 6 层，以多头自注意力 + 逐位置 FFN 堆叠；残差/LayerNorm 与正弦位置编码保留可训练性。",
+      "bullets": [
+        {
+          "text": "编码器 6 层：多头自注意力 + 逐位置 FFN；子层外接残差与 LayerNorm；d_model=512",
+          "level": 0
+        },
+        {
+          "text": "解码器 6 层：额外编码器–解码器注意力；掩码自注意力防止看未来",
+          "level": 0
+        },
+        {
+          "text": "FFN：两层线性 + ReLU，内层 d_ff=2048；嵌入与 pre-softmax 共享权重",
+          "level": 0
+        },
+        {
+          "text": "无循环/卷积 → 正弦位置编码注入顺序",
+          "level": 0
+        }
+      ],
+      "figures": [
+        {
+          "kind": "figure",
+          "image": "/app/work/figures/fig1_architecture.png",
+          "caption": "Figure 1: The Transformer - model architecture（原图，p.3；学术引用已署名）",
+          "source_loc": "Figure 1, p.3",
+          "paper_ref": "Figure 1",
+          "page": 3,
+          "alt": "Transformer encoder-decoder architecture with stacked attention and feed-forward layers"
+        }
+      ],
+      "evidence": [
+        {
+          "type": "quote",
+          "locator": "Section 3.1, p.3",
+          "page": 3,
+          "quote": "The encoder is composed of a stack of N = 6 identical layers.",
+          "supports": "编码器 6 层"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 3.1, p.3",
+          "page": 3,
+          "quote": "The decoder is also composed of a stack of N = 6 identical layers. In addition to the two sub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head attention over the output of the encoder stack.",
+          "supports": "解码器 6 层 + 编码器-解码器注意力"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 3.1, p.3",
+          "page": 3,
+          "quote": "We employ a residual connection [11] around each of the two sub-layers, followed by layer normalization [1].",
+          "supports": "残差与 LayerNorm"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 3.1, p.3",
+          "page": 3,
+          "quote": "To facilitate these residual connections, all sub-layers in the model, as well as the embedding layers, produce outputs of dimension dmodel = 512.",
+          "supports": "所有子层与嵌入输出 d_model=512"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 3.3, p.5",
+          "page": 5,
+          "quote": "In addition to attention sub-layers, each of the layers in our encoder and decoder contains a fully connected feed-forward network, which is applied to each position separately and identically.",
+          "supports": "逐位置 FFN"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 3.3, p.5",
+          "page": 5,
+          "quote": "The dimensionality of input and output is dmodel = 512, and the inner-layer has dimensionality dff = 2048.",
+          "supports": "FFN 内层 d_ff=2048"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 3.5, p.6",
+          "page": 6,
+          "quote": "Since our model contains no recurrence and no convolution, in order for the model to make use of the order of the sequence, we must inject some information about the relative or absolute position of the tokens in the sequence.",
+          "supports": "需要位置编码"
+        },
+        {
+          "type": "quote",
+          "locator": "Figure 1, p.3",
+          "page": 3,
+          "quote": "Figure 1: The Transformer - model architecture.",
+          "supports": "Figure 1 架构图"
+        }
+      ],
+      "notes": "对照 Figure 1 讲数据流。左边编码器 6 层，每层先多头自注意力、再逐位置 FFN；每个子层外接残差与 LayerNorm，所有子层输出维度 d_model=512。右边解码器同样 6 层，但多了对编码器输出的注意力；解码器自注意力带掩码，只能看当前位置及之前，保证自回归。FFN 是两层线性加 ReLU，内层 2048；嵌入层与 pre-softmax 共享权重。因为模型没有循环也没有卷积，位置信息由正弦位置编码加到输入嵌入上。下一页展开注意力模块。"
+    },
+    {
+      "role": "method",
+      "layout_hint": "figure",
+      "title": "缩放点积与多头注意力",
+      "claim": "Q 与 K 点积除以 √d_k 后 softmax 加权 V；8 头并行在不同表示子空间建模，并可用矩阵乘法高效实现。",
+      "bullets": [
+        {
+          "text": "缩放点积：Q·K / √d_k → softmax → 加权 V；d_k 大时防止梯度饱和",
+          "level": 0
+        },
+        {
+          "text": "多头：h=8，d_k=d_v=d_model/h=64；各头并行后拼接再投影",
+          "level": 0
+        },
+        {
+          "text": "三种用法：编码器自注意力、解码器掩码自注意力、编码器–解码器注意力",
+          "level": 0
+        },
+        {
+          "text": "掩码把未来位置置 −∞，保持自回归",
+          "level": 0
+        }
+      ],
+      "figures": [
+        {
+          "kind": "figure",
+          "image": "/app/work/figures/fig2_left_scaled_dot_product.png",
+          "caption": "Figure 2（左）: Scaled Dot-Product Attention（原图，p.4）",
+          "source_loc": "Figure 2, p.4",
+          "paper_ref": "Figure 2",
+          "page": 4,
+          "alt": "Scaled dot-product attention diagram"
+        },
+        {
+          "kind": "figure",
+          "image": "/app/work/figures/fig2_right_multi_head.png",
+          "caption": "Figure 2（右）: Multi-Head Attention（原图，p.4）",
+          "source_loc": "Figure 2, p.4",
+          "paper_ref": "Figure 2",
+          "page": 4,
+          "alt": "Multi-head attention diagram"
+        }
+      ],
+      "evidence": [
+        {
+          "type": "quote",
+          "locator": "Section 3.2.1, p.4",
+          "page": 4,
+          "quote": "We compute the dot products of the query with all keys, divide each by √dk, and apply a softmax function to obtain the weights on the values.",
+          "supports": "缩放点积"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 3.2.1, p.4",
+          "page": 4,
+          "quote": "We suspect that for large values of dk, the dot products grow large in magnitude, pushing the softmax function into regions where it has extremely small gradients 4.",
+          "supports": "缩放的原因"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 3.2.2, p.5",
+          "page": 5,
+          "quote": "In this work we employ h = 8 parallel attention layers, or heads. For each of these we use dk = dv = dmodel/h = 64.",
+          "supports": "多头：h=8，d_k=d_v=64"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 3.2.2, p.5",
+          "page": 5,
+          "quote": "These are concatenated and once again projected, resulting in the final values, as depicted in Figure 2.",
+          "supports": "多头输出拼接后再投影（Figure 2）"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 3.2.3, p.5",
+          "page": 5,
+          "quote": "We need to prevent leftward information flow in the decoder to preserve the auto-regressive property.",
+          "supports": "解码器掩码"
+        },
+        {
+          "type": "quote",
+          "locator": "Figure 2, p.4",
+          "page": 4,
+          "quote": "Figure 2: (left) Scaled Dot-Product Attention. (right) Multi-Head Attention consists of several",
+          "supports": "Figure 2 图注（pypdf 截断）"
+        }
+      ],
+      "notes": "这一页是模型心脏。式 (1)：Q 与所有 K 做点积，除以 √d_k，softmax 得到权重，再对 V 加权求和；除以 √d_k 是防止 d_k 大时点积过大、softmax 进入梯度极小区域。对一组查询同时算可以写成矩阵乘法，因此实现高效。多头是把 Q/K/V 分别做 h=8 组线性投影，每组 d_k=d_v=64，并行做注意力，再拼接、投影；不同子空间可关注不同位置，缓解单头平均的分辨率损失。Transformer 在三处使用：编码器自注意力、解码器掩码自注意力、编码器–解码器注意力；掩码把未来位置分数置为 −∞。"
+    },
+    {
+      "role": "limitation",
+      "layout_hint": "table",
+      "title": "自注意力把路径降到 O(1)，代价是 O(n²·d)",
+      "claim": "自注意力每层 O(n²·d) 但串行 O(1)、路径 O(1)；n<d 时比循环更快，极长序列需受限邻域，作者留作未来工作。",
+      "bullets": [
+        {
+          "text": "三个标准：每层复杂度、最少串行操作、最长依赖路径",
+          "level": 0
+        },
+        {
+          "text": "Self-Attention：O(n²·d)/O(1)/O(1)；循环 O(n·d²)/O(n)/O(n)",
+          "level": 0
+        },
+        {
+          "text": "n<d 时自注意力更快；长序列可限邻域 r（路径 O(n/r)），留作未来工作",
+          "level": 0
+        },
+        {
+          "text": "注意力头呈句法/语义结构，是定性可解释性副产物（附录 Figs 3–5）",
+          "level": 0
+        }
+      ],
+      "tables": [
+        {
+          "caption": "Table 1：不同层的每层复杂度、最少串行操作数与最大路径长度（原表，p.6）",
+          "source_loc": "Table 1, p.6",
+          "page": 6,
+          "header": true,
+          "rows": [
+            [
+              "层类型",
+              "每层复杂度",
+              "串行操作数",
+              "最大路径"
+            ],
+            [
+              "自注意力",
+              "O(n²·d)",
+              "O(1)",
+              "O(1)"
+            ],
+            [
+              "循环层",
+              "O(n·d²)",
+              "O(n)",
+              "O(n)"
+            ],
+            [
+              "卷积层",
+              "O(k·n·d²)",
+              "O(1)",
+              "O(logk n)"
+            ],
+            [
+              "自注意力（受限）",
+              "O(r·n·d)",
+              "O(1)",
+              "O(n/r)"
+            ]
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "type": "quote",
+          "locator": "Section 4, p.6",
+          "page": 6,
+          "quote": "One is the total computational complexity per layer. Another is the amount of computation that can be parallelized, as measured by the minimum number of sequential operations required. The third is the path length between long-range dependencies in the network.",
+          "supports": "三个评估标准"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 1, p.6",
+          "page": 6,
+          "quote": "Table 1: Maximum path lengths, per-layer complexity and minimum number of sequential operations for different layer types. n is the sequence length, d is the representation dimension, k is the kernel size of convolutions and r the size of the neighborhood in restricted self-attention.",
+          "supports": "Table 1 图注/变量定义"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 1, p.6",
+          "page": 6,
+          "quote": "Self-Attention O(n2 · d) O(1) O(1)",
+          "supports": "Table 1 自注意力行"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 1, p.6",
+          "page": 6,
+          "quote": "Recurrent O(n · d2) O(n) O(n)",
+          "supports": "Table 1 循环层行"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 1, p.6",
+          "page": 6,
+          "quote": "Convolutional O(k · n · d2) O(1) O(logk(n))",
+          "supports": "Table 1 卷积层行"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 1, p.6",
+          "page": 6,
+          "quote": "Self-Attention (restricted) O(r · n · d) O(1) O(n/r)",
+          "supports": "Table 1 受限自注意力行"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 4, p.7",
+          "page": 7,
+          "quote": "To improve computational performance for tasks involving very long sequences, self-attention could be restricted to considering only a neighborhood of size r in the input sequence centered around the respective output position. This would increase the maximum path length to O(n/r).",
+          "supports": "长序列受限注意力（未来工作）"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 4, p.7",
+          "page": 7,
+          "quote": "As side benefit, self-attention could yield more interpretable models. We inspect attention distributions from our models and present and discuss examples in the appendix. Not only do individual attention heads clearly learn to perform different tasks, many appear to exhibit behavior related to the syntactic and semantic structure of the sentences.",
+          "supports": "可解释性副产物"
+        }
+      ],
+      "notes": "为什么可以不用循环？作者给出三个标准：每层复杂度、最少串行操作数、任意两位置间最长路径。Table 1 是关键证据：自注意力每层 O(n²·d)，但串行 O(1)、路径 O(1)；循环是 O(n·d²)、O(n) 串行、O(n) 路径；卷积虽串行 O(1)，但单层只连局部，要 O(log_k n) 层才能连通任意两位置。路径越短，前向/反向信号越易穿过，长程依赖越好学。适用条件是 n<d 时自注意力比循环更快；代价是 n²，长序列可以限制在邻域 r，路径变 O(n/r)，作者留作未来工作。最后，注意力分布可视化是定性可解释性的副产物。"
+    },
+    {
+      "role": "result",
+      "layout_hint": "table",
+      "title": "28.4 / 41.8 BLEU：更高翻译质量，更低训练成本",
+      "claim": "Transformer (big) 在 WMT14 En-De 达 28.4 BLEU（较此前最佳含集成高 2+）、En-Fr 达 41.8；base 也超过此前所有模型/集成，训练成本更低。",
+      "bullets": [
+        {
+          "text": "En-De 28.4 BLEU：较此前最佳（含集成）高 2.0+；base 27.3 也超过此前所有模型",
+          "level": 0
+        },
+        {
+          "text": "En-Fr 41.8：单模型新 SOTA；8×P100 训练 3.5 天，成本远低于此前 SOTA",
+          "level": 0
+        },
+        {
+          "text": "文内不一致：§6.1 正文写 41.0，Abstract/Table 2 为 41.8；本页采用表格值并标注",
+          "level": 0
+        }
+      ],
+      "tables": [
+        {
+          "caption": "Table 2（节选）：Transformer 与代表性模型在 WMT 2014 newstest2014 的 BLEU（原表，p.8）",
+          "source_loc": "Table 2, p.8",
+          "page": 8,
+          "header": true,
+          "rows": [
+            [
+              "模型",
+              "EN-DE BLEU",
+              "EN-FR BLEU"
+            ],
+            [
+              "GNMT + RL",
+              "24.6",
+              "39.92"
+            ],
+            [
+              "ConvS2S",
+              "25.16",
+              "40.46"
+            ],
+            [
+              "MoE",
+              "26.03",
+              "40.56"
+            ],
+            [
+              "Transformer (base)",
+              "27.3",
+              "38.1"
+            ],
+            [
+              "Transformer (big)",
+              "28.4",
+              "41.8"
+            ]
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "type": "quote",
+          "locator": "Abstract, p.1",
+          "page": 1,
+          "quote": "Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, including ensembles, by over 2 BLEU.",
+          "supports": "EN-DE 28.4 / 超过 2 BLEU"
+        },
+        {
+          "type": "quote",
+          "locator": "Abstract, p.1",
+          "page": 1,
+          "quote": "On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature.",
+          "supports": "EN-FR 41.8 / 3.5 天 8 GPU / 成本"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 2, p.8",
+          "page": 8,
+          "quote": "Table 2: The Transformer achieves better BLEU scores than previous state-of-the-art models on the English-to-German and English-to-French newstest2014 tests at a fraction of the training cost.",
+          "supports": "Table 2 图注"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 2, p.8",
+          "page": 8,
+          "quote": "GNMT + RL [38] 24.6 39.92 2.3 · 1019 1.4 · 1020",
+          "supports": "Table 2 GNMT+RL 行"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 2, p.8",
+          "page": 8,
+          "quote": "ConvS2S [9] 25.16 40.46 9.6 · 1018 1.5 · 1020",
+          "supports": "Table 2 ConvS2S 行"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 2, p.8",
+          "page": 8,
+          "quote": "MoE [32] 26.03 40.56 2.0 · 1019 1.2 · 1020",
+          "supports": "Table 2 MoE 行"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 2, p.8",
+          "page": 8,
+          "quote": "Transformer (base model) 27.3 38.1 3.3 · 1018",
+          "supports": "Table 2 base 行"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 2, p.8",
+          "page": 8,
+          "quote": "Transformer (big) 28.4 41.8 2.3 · 1019",
+          "supports": "Table 2 big 行"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 6.1, p.8",
+          "page": 8,
+          "quote": "On the WMT 2014 English-to-German translation task, the big transformer model (Transformer (big) in Table 2) outperforms the best previously reported models (including ensembles) by more than 2.0 BLEU, establishing a new state-of-the-art BLEU score of 28.4.",
+          "supports": "§6.1 EN-DE 28.4 / +2.0"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 6.1, p.8",
+          "page": 8,
+          "quote": "On the WMT 2014 English-to-French translation task, our big model achieves a BLEU score of 41.0, outperforming all of the previously published single models, at less than 1/4 the training cost of the previous state-of-the-art model.",
+          "supports": "§6.1 正文 41.0（与 41.8 不一致）"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 5.2, p.7",
+          "page": 7,
+          "quote": "We trained our models on one machine with 8 NVIDIA P100 GPUs.",
+          "supports": "8×P100 训练"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 5.2, p.7",
+          "page": 7,
+          "quote": "We trained the base models for a total of 100,000 steps or 12 hours.",
+          "supports": "base：100K 步 / 12 小时"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 5.2, p.7",
+          "page": 7,
+          "quote": "The big models were trained for 300,000 steps (3.5 days).",
+          "supports": "big：300K 步 / 3.5 天"
+        }
+      ],
+      "notes": "结果分三层看。第一，En-De：big 28.4，比此前最佳（包括集成）高 2.0 BLEU；连 base 27.3 都超过此前所有模型和集成。第二，训练成本：base 约 12 小时 8 张 P100，big 3.5 天；原文说 En-Fr 成本不到此前 SOTA 的 1/4。第三，En-Fr big 41.8 是新单模型 SOTA。这里要诚实指出文内不一致：§6.1 正文写 41.0，Abstract 和 Table 2 是 41.8；本页采用表格值并在 evidence 标注。推理用 beam 4、length penalty 0.6；base 平均最后 5 个 checkpoint，big 平均 20 个。"
+    },
+    {
+      "role": "result",
+      "layout_hint": "Title Only",
+      "title": "头数、维度、正则与泛化：什么在起作用",
+      "claim": "头数/键维度/模型规模/dropout 都影响 En-De dev BLEU；4 层 Transformer 仅用 WSJ 40K 句就超过 BerkeleyParser，并泛化到翻译外任务。",
+      "bullets": [],
+      "charts": [
+        {
+          "kind": "column",
+          "title": "注意力头数 vs En-De dev BLEU",
+          "categories": [
+            "h=1",
+            "h=4",
+            "h=8",
+            "h=16",
+            "h=32"
+          ],
+          "series": [
+            {
+              "name": "EN-DE dev BLEU",
+              "values": [
+                24.9,
+                25.5,
+                25.8,
+                25.8,
+                25.4
+              ]
+            }
+          ],
+          "x_title": "注意力头数 h",
+          "y_title": "BLEU (dev)",
+          "legend": false,
+          "data_labels": true,
+          "caption": "Table 3(A)：固定计算量、改变头数（EN-DE 开发集 newstest2013；原表，p.9）",
+          "source_loc": "Table 3 row (A), p.9",
+          "page": 9
+        }
+      ],
+      "tables": [
+        {
+          "caption": "Table 4（节选）：Transformer 在 WSJ 23 成分句法分析（原表，p.10）",
+          "source_loc": "Table 4, p.10",
+          "page": 10,
+          "header": true,
+          "rows": [
+            [
+              "解析器",
+              "训练设置",
+              "WSJ 23 F1"
+            ],
+            [
+              "Petrov et al. (2006)",
+              "WSJ only",
+              "90.4"
+            ],
+            [
+              "Dyer et al. (2016)",
+              "WSJ only",
+              "91.7"
+            ],
+            [
+              "Transformer (4 layers)",
+              "WSJ only",
+              "91.3"
+            ],
+            [
+              "Vinyals & Kaiser et al. (2014)",
+              "semi-supervised",
+              "92.1"
+            ],
+            [
+              "Dyer et al. (2016)",
+              "generative",
+              "93.3"
+            ],
+            [
+              "Transformer (4 layers)",
+              "semi-supervised",
+              "92.7"
+            ]
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "type": "quote",
+          "locator": "Table 3, p.9",
+          "page": 9,
+          "quote": "Table 3: Variations on the Transformer architecture. Unlisted values are identical to those of the base model. All metrics are on the English-to-German translation development set, newstest2013.",
+          "supports": "Table 3 设置"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 3 row (A), p.9",
+          "page": 9,
+          "quote": "1 512 512 5.29 24.9",
+          "supports": "Table 3(A) h=1 → 24.9"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 3 row (A), p.9",
+          "page": 9,
+          "quote": "4 128 128 5.00 25.5",
+          "supports": "Table 3(A) h=4 → 25.5"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 3, p.9",
+          "page": 9,
+          "quote": "base 6 512 2048 8 64 64 0.1 0.1 100K 4.92 25.8 65",
+          "supports": "Table 3 base：h=8 → 25.8"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 3 row (A), p.9",
+          "page": 9,
+          "quote": "16 32 32 4.91 25.8",
+          "supports": "Table 3(A) h=16 → 25.8"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 3 row (A), p.9",
+          "page": 9,
+          "quote": "32 16 16 5.01 25.4",
+          "supports": "Table 3(A) h=32 → 25.4"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 6.2, p.9",
+          "page": 9,
+          "quote": "While single-head attention is 0.9 BLEU worse than the best setting, quality also drops off with too many heads.",
+          "supports": "单头低 0.9；头太多也掉点"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 6.2, p.9",
+          "page": 9,
+          "quote": "In Table 3 rows (B), we observe that reducing the attention key size dk hurts model quality.",
+          "supports": "d_k 变小掉点"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 6.2, p.9",
+          "page": 9,
+          "quote": "We further observe in rows (C) and (D) that, as expected, bigger models are better, and dropout is very helpful in avoiding over-fitting.",
+          "supports": "更大模型更强；dropout 防过拟合"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 4, p.10",
+          "page": 10,
+          "quote": "Table 4: The Transformer generalizes well to English constituency parsing (Results are on Section 23 of WSJ)",
+          "supports": "Table 4 图注"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 4, p.10",
+          "page": 10,
+          "quote": "Petrov et al. (2006) [29] WSJ only, discriminative 90.4",
+          "supports": "Table 4 Petrov 90.4"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 4, p.10",
+          "page": 10,
+          "quote": "Dyer et al. (2016) [8] WSJ only, discriminative 91.7",
+          "supports": "Table 4 Dyer 91.7"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 4, p.10",
+          "page": 10,
+          "quote": "Transformer (4 layers) WSJ only, discriminative 91.3",
+          "supports": "Table 4 Transformer WSJ 91.3"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 4, p.10",
+          "page": 10,
+          "quote": "Vinyals & Kaiser el al. (2014) [37] semi-supervised 92.1",
+          "supports": "Table 4 Vinyals 92.1"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 4, p.10",
+          "page": 10,
+          "quote": "Dyer et al. (2016) [8] generative 93.3",
+          "supports": "Table 4 Dyer generative 93.3"
+        },
+        {
+          "type": "quote",
+          "locator": "Table 4, p.10",
+          "page": 10,
+          "quote": "Transformer (4 layers) semi-supervised 92.7",
+          "supports": "Table 4 Transformer semi 92.7"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 6.3, p.10",
+          "page": 10,
+          "quote": "Our results in Table 4 show that despite the lack of task-specific tuning our model performs surprisingly well, yielding better results than all previously reported models with the exception of the Recurrent Neural Network Grammar [8].",
+          "supports": "仅低于 RNN Grammar 93.3"
+        }
+      ],
+      "notes": "消融回答“哪些部件重要”。Table 3(A) 固定计算量只改头数：h=1 时 BLEU 24.9，比最佳低 0.9；h=32 回落到 25.4，头不是越多越好。(B) 把 d_k 降到 16 掉到 25.1，说明点积匹配需要足够维度；(D) 去掉 dropout 从 25.8 掉到 24.6，dropout 对防过拟合关键；(E) 学习式位置嵌入与正弦几乎一样（25.7 vs 25.8）。右边是泛化：4 层 Transformer 在 WSJ 只训 40K 句到 91.3 F1，超过 BerkeleyParser 90.4；半监督 92.7，只低于 RNN Grammar 93.3。注意这些是 dev/WSJ 结果，不能和 Table 2 test BLEU 直接比。"
+    },
+    {
+      "role": "conclusion",
+      "layout_hint": "content",
+      "title": "贡献、边界与长上下文追问",
+      "claim": "Transformer 用注意力取代循环/卷积，同时改善翻译质量与并行性；边界是 O(n²·d) 与有限实验范围，长上下文权衡仍是开放问题。",
+      "bullets": [
+        {
+          "text": "范式：自注意力 + 逐位置 FFN 取代循环/卷积，路径 O(1)、并行性提升",
+          "level": 0
+        },
+        {
+          "text": "结果：En-De 28.4 / En-Fr 41.8；base 也超过此前模型；训练更快、成本更低",
+          "level": 0
+        },
+        {
+          "text": "边界：每层 O(n²·d)；受限注意力留作未来工作；实验仅 WMT14 翻译 + WSJ 句法；可解释性仅定性",
+          "level": 0
+        },
+        {
+          "text": "讨论：当 n≫d 时，O(n²·d) 与 O(n) 路径的权衡会如何改变？",
+          "level": 0
+        }
+      ],
+      "evidence": [
+        {
+          "type": "quote",
+          "locator": "Abstract, p.1",
+          "page": 1,
+          "quote": "Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, including ensembles, by over 2 BLEU.",
+          "supports": "结果锚点：EN-DE 28.4"
+        },
+        {
+          "type": "quote",
+          "locator": "Abstract, p.1",
+          "page": 1,
+          "quote": "On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature.",
+          "supports": "结果锚点：EN-FR 41.8"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 7, p.10",
+          "page": 10,
+          "quote": "In this work, we presented the Transformer, the first sequence transduction model based entirely on attention, replacing the recurrent layers most commonly used in encoder-decoder architectures with multi-headed self-attention.",
+          "supports": "贡献"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 7, p.10",
+          "page": 10,
+          "quote": "For translation tasks, the Transformer can be trained significantly faster than architectures based on recurrent or convolutional layers. On both WMT 2014 English-to-German and WMT 2014 English-to-French translation tasks, we achieve a new state of the art.",
+          "supports": "翻译质量与训练速度"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 7, p.10",
+          "page": 10,
+          "quote": "We are excited about the future of attention-based models and plan to apply them to other tasks. We plan to extend the Transformer to problems involving input and output modalities other than text and to investigate local, restricted attention mechanisms to efficiently handle large inputs and outputs such as images, audio and video.",
+          "supports": "未来工作：其它模态与受限注意力"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 7, p.10",
+          "page": 10,
+          "quote": "The code we used to train and evaluate our models is available at https://github.com/tensorflow/tensor2tensor.",
+          "supports": "代码开源"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 6.3, p.10",
+          "page": 10,
+          "quote": "In contrast to RNN sequence-to-sequence models [37], the Transformer outperforms the BerkeleyParser [29] even when training only on the WSJ training set of 40K sentences.",
+          "supports": "翻译外泛化：WSJ 句法分析"
+        },
+        {
+          "type": "quote",
+          "locator": "Section 4, p.7",
+          "page": 7,
+          "quote": "To improve computational performance for tasks involving very long sequences, self-attention could be restricted to considering only a neighborhood of size r in the input sequence centered around the respective output position. This would increase the maximum path length to O(n/r).",
+          "supports": "长上下文局限与未来方向"
+        }
+      ],
+      "notes": "收尾给三条结论。第一是范式转变：把序列建模变成自注意力加逐位置 FFN，去掉循环和卷积，让并行性和长程路径同时改善。第二是质量与成本：WMT 2014 En-De 28.4、En-Fr 41.8；big 3.5 天 × 8 张 P100；base 已超过此前所有模型。第三是边界：自注意力每层 O(n²·d)，长序列需受限注意力，作者留作未来工作；实验只覆盖 WMT 2014 两个翻译任务和 WSJ 句法分析，可解释性只是附录定性示例。最后留讨论：今天长上下文里 n 往往远大于 d，Table 1 中“n<d 时自注意力更快”的前提被打破，O(n²·d) 与 O(n) 路径的权衡会怎么变？这也是后续线性/稀疏注意力的起点。"
+    }
+  ],
+  "decisions": [
+    {
+      "action": "keep",
+      "item": "Table 2 subset + Table 3(A) chart + Table 4 subset",
+      "reason": "native exhibits carry the result/ablation evidence better than bullet-only pages"
+    },
+    {
+      "action": "note",
+      "item": "EN-FR 41.8 vs 41.0 discrepancy",
+      "reason": "Abstract/Table 2 use 41.8; §6.1 prose says 41.0; page uses table value with an explicit caveat"
+    }
+  ],
+  "open_issues": [
+    "Paper has no dedicated limitations section; the long-sequence/quadratic-cost discussion is presenter synthesis from §4 and Table 1.",
+    "Figure 2's caption extracted by pypdf is truncated; the full caption is visible in the original page render."
+  ]
+}
