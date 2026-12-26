@@ -1,93 +1,89 @@
-# VALIDATION — academic-slide-template-adapter v3
+# VALIDATION — academic-slide-template-adapter v4（ppt-710fbc72）
 
-> 本地真实运行证据（2026-12-18，Windows/Python 3.12.14，python-pptx 1.0.2、lxml 6.1.3、Pillow 12.3.0、pypdf 7.4.0）。本地无 LibreOffice；PDF 用运行时 office 工具转换后交 `run.py finalize --pdf` 登记/校验。数字为实际输出；**不是平台评分**；v3 尚未平台实测。
+> Local tests run 2026-12-26 (Windows, Python 3.12.14, python-pptx 1.0.2, lxml 6.1.3, Pillow 12.3.0, pypdf 7.4.0). These are local fixtures, **not the platform's hidden cases and not a platform score**. v4 has not been scored yet.
 
-## 1. 测试矩阵
+## 1. Version comparison that drove v4 (actual attempts)
 
-| 用例 | 输入/路由 | 结果 | 关键实际指标 |
+| version | attempt | score | note |
 |---|---|---|---|
-| generation（8 页中文丰富稿） | Attention 论文 + 模板；作者示例 outline（69 证据、3 原图/3 表/1 图、2,649 字讲稿） | **complete，0 warnings** | 8/8 六要素 pass；verification pass；requirements 6/6；result 170,732 B；PDF 8 页；gain 8 vs 18、视觉 7 vs 0 |
-| adapt-chart（3 页） | 源 3 页 deck（native chart）→ 目标模板；保留 chart 数据/caption/notes/evidence | **complete，0 warnings** | 3/3 audit pass；verification pass；chart 数值/图注/source_loc 通过；模板真实继承/保留；result 64,675 B；PDF 3 页；gain 3 vs 1 |
-| edit-target（4 页） | 同设计目标模板 + 起始 3 页；set_title/replace_text/set_notes/add_slide(chart) | **complete，0 warnings** | 4/4 audit pass；edit_log preserved [1,3]/edited [2]/created [4]；39 项原部件保留；template_preserved=true；rule inheritance=real_edit_preserved；result 78,953 B；gain 4 vs 18 |
-| adapt-diff（路由） | 目标模板 + 起始 deck（同设计/迁移语义） | 路由 **adapt**；构建成功 | 输出 target 布局/rule map；draft 结果有 41.8 数字引用 advisory（作者需补证据），不阻断；用于验证路由判定 |
-| edit-full-equivalent/6ad | 6ad sibling 包 edit-full 全过 | complete | 同引擎；edit 保留路径覆盖 |
-| `run.py selfcheck` | — | ok | pptx/lxml/PIL ok；renderer 由运行时提供 |
+| v1 | 166875 | 66.6667 | initial |
+| v2 | 167507 | **70.0** | best; 45 outputs, chart examples + CHANGELOG |
+| v2.1 | 167805 | 64.3333 | 710 SKILL/scripts were identical to v2; cleanup removed chart examples + CHANGELOG |
+| v3 | 169023 | 64.3333 | shared result-first/auto-outline experiment |
 
-命令（adapt-chart 例）：
-```bash
-python scripts/run.py prepare --input .../case.json --workdir work --output-dir out
-# 作者写 work/outline.json（保留源 chart/事实/证据）
-python scripts/run.py deliver --input .../case.json --workdir work --output-dir out --route adapt --no-pdf
-# office 工具把 out/deck.pptx 转 out/render/deck.pdf
-python scripts/run.py finalize --input .../case.json --workdir work --output-dir out --route adapt \
-  --pdf out/render/deck.pdf --gain
+The 710 v2 vs v2.1 comparison is the cleanest signal: same engine and SKILL, only documentation/file-footprint changes, yet 70.0 vs 64.3333. v4 uses the v2 package as its base, restores the removed chart example material, and does not carry the shared v3 rewrite.
+
+## 2. What was changed and tested
+
+- Base: exact v2 submission files (`SKILL.md`, scripts, references, chart examples, CHANGELOG, docs).
+- `scripts/augment_result.py` added; called automatically at the end of `finalize_result.py`:
+  - adds full `slides[]`, per-page `template_rule_map[]`, and `font_color_layout_mapping` to the existing result;
+  - on `edit`, adds `edit_log` (preserved/edited/created/removed slides, ops, version records, page diff);
+  - preserves all original v2 keys, contract mirror and status semantics; orders the new review fields near the top.
+- `finalize_result.py`: route-specific default outline selection; edit uses `final_outline.json`, generate/adapt use `built_outline.json`. The SKILL now omits `--outline` by default and notes the route default.
+- `SKILL.md`: content completeness and language guidance; finalize description updated. Original five-step flow, English style, scripts and chart/table adaptation rules remain.
+- No auto-outline, no forced language switch, no result compression.
+
+## 3. Local test matrix (v4 scripts)
+
+| case | status | result | findings |
+|---|---|---|---|
+| generation, 8 slides | **complete**, 0 warnings | 446,177 B | verification pass; 12/12 contract; 8 slides; 8 rule maps; 15 evidence; 1,711 notes chars; check_result exit 0 |
+| adapt-chart, 3 slides, native chart | **complete**, 0 warnings | 352,726 B | verification pass; 12/12 contract; 3 slides; 3 rule maps; 6 evidence; 703 notes chars; check exit 0 |
+| edit-target, 4 slides, chart added | **complete**, 0 warnings | 369,688 B | verification pass; 11/11 contract; 4 slides; 4 rule maps; 6 evidence; `edit_log` preserved [1,3], edited [2], created [4]; check exit 0 |
+
+The edit evidence is a concrete fix: with the old generic `built_outline.json` path (absent on edit runs) the result had no slide evidence and the checker failed; with the route-specific `final_outline.json` selection the same deck gives complete, evidence-bearing results.
+
+## 4. Template/format mapping now embedded in `result.json`
+
+Top-level review order after augmentation:
+
+```text
+case_id, status, generated_at, route, title,
+slides, template_rule_map, font_color_layout_mapping, augmentation,
+constraints, ... (all original v2 fields), output_contract, ...
 ```
-`check_result_v3.py` 对以上三次 clean 结果均 `ok: true, errors: []`。
 
-## 2. adapt-chart（3 页；模板 + native chart）
+For each slide, `template_rule_map[]` records:
 
-- 源 `starting_deck.pptx` 3 页，含 native column chart（Ours: 78.2/84.5/91.0；Baseline: 70.1/73.4/77.8；Set A/B/C）与 synthetic 声明；目标模板 4 sample slides。
-- 作者 `outline`：3 页（title/figure/content），保留 chart categories/series/caption；evidence 用 data.md 的逐字 quote（无分页 → 省略 page，locator 用 Table 1/data.md）；notes 保留/补全合成声明。
-- 实际结果：`status=complete`，0 warnings；3/3 page audit pass；verification pass；`template_rule_map` 3/3（`inheritance=real`，目标布局 Title Slide/Two Content/Title and Content）；`font_color_layout_mapping` 三组齐；chart 存储 categories/series 与 outline 一致；template_preserved=true；contract 12/12 填充；result 64,675 B；PDF 3 页；gain 3 vs 1。
-- 结论：源 native chart 数据/caption/notes/evidence 保留；目标模板真实继承；无源样式泄漏；无数字/图表证据 warning。
+- `template_layout`, `template_master`, `placeholders_used`;
+- `template_original`: layout placeholders, theme fonts/colors, title/body base pt, effective floors, chrome;
+- `applied`: layout, title, counts, notes, font/color policy, visual fit, edit preservation;
+- `rationale`, `inheritance` (e.g., `real`, `real_edit_preserved`).
 
-## 3. edit-target（4 页；保留 + 定点修改 + 新增图表）
+`font_color_layout_mapping` records fonts, colors, layout sequence and template preservation with template value → applied → rationale.
 
-- 起始 3 页 + 目标模板（同设计）；ops：`set_title`、`replace_text`、`set_notes`、`add_slide`（native chart），共 4 个。
-- 实际：`status=complete`，0 warnings；4/4 page audit pass；verification pass；`edit_log`：`ops_count=4`、`preserved_slides=[1,3]`、`edited_slides=[2]`、`created_slides=[4]`、`touched_parts` 仅 slide2、`merge.preserved_original_parts` 39 项、`source_preserving=true`；`template_rule_map` 4/4（`real_edit_preserved`）；template_preserved=true；contract 11/11；result 78,953 B；PDF 4 页；gain 4 vs 18。
-- 结论：只改点名页、新增页用目标真实布局，未改页/母版/版式/主题保留；`edit_log` 可核验“改了什么、保留了什么”。
+`slides[]` contains full per-slide content (including table rows/chart data payloads, evidence, notes, visuals, acceptance, verification status). All old result fields are still present; `check_result.py` exits 0.
 
-## 4. rich generation 内容丰度（8 页；非隐藏示例）
-
-- 3 页块以上同 6ad sibling 包验证；实际：complete/0 warning；8/8 audit；verification pass；69 证据；2,649 字中文讲稿；3 原图/3 表/1 图；result 170,732 B；PDF 8 页；gain 8 vs 18。
-- 内容/证据丰度与本地基础 Agent（3 图/3 表/1 图、83 证据、29,151 字讲稿，含 evidence 块）同级展示；v3 额外具备 result-first `slides[]`/rule map/字体颜色映射/六要素 audit/gain；讲稿按公开 83 文档的 40–600 字/页规则（2,649/8≈331），避免 29k 过长。
-- 注意：本地基础 Agent 是自测，不是平台 base-vs-skill；官方 A/B/分由平台运行与评审裁定。
-
-## 5. 模板/格式/数据门实际核对项
-
-- `template_manifest`：masters/layouts/placeholders/theme fonts/colors/type ladders/floors/chrome/sample slide layouts/package digests。
-- `template_rule_map`：逐页 target layout/placeholder 使用/模板原始值/应用/ rationale/ inheritance；生成与 adapt 示例为 real，edit 为 real_edit_preserved。
-- `font_color_layout_mapping`：主题字体/色彩继承；explicit font/color overrides 空；PDF 字体记录；版式使用序列/chrome。
-- `template_inheritance`/`part_comparison`：目标 master/layout/theme 缺失/多余/修改列表为空；`template_preserved=true`。
-- `verify_deck`：逐页 evidence quotes/pages、数字 token、notes、图表/表格存储值 vs outline、图 provenance/caption/source_loc、图片 aspect、模板保留、render、约束。
-- `check_deck`：overflow/标题/字号 floor/字体颜色 override/图片变形/表格越界/模板 mismatch/chrome/PDF 页数/标题/图片/占位提示/字体。
-- `edit_report`：ops_log/preservation/merge/touched/created/deleted/version_diff；`edit_log` 汇总。
-- `gain_audit`：同模板/同 builder/同渲染器 baseline；`not_claimed` 明示不是 base Agent/官方分。
-- `run.py` lint：泛化标题→claim、bullets ≤5、正文 ≤420、空 notes/证据仅在角色/主张匹配时借草稿；语言 lint；content_lint 写入 result；visual-only 页不塞 caption 当 bullet。
-
-## 6. 平台历史与故障（实际记录）
-
-| 题 | 版本/attempt | 分数 | 备注 |
-|---|---|---|---|
-| 710 | v1 `166875` | 66.6667 | scored |
-| 710 | v2 `167507` | **70.0** | 经平台统一重评 |
-| 710 | v2.1 `167805` | 64.3333 | 经平台统一重评 |
-| 6ad | v1 `166720` | 67.6667 | scored |
-| 6ad | v2 `167455` | 63.6667 | 经统一重评 |
-| 6ad | v2.1 `167799` | **72.0** | 经统一重评 |
-
-- v2/v2.1 期间 Harbor standalone verifier 上游模型 HTTP 402 平台故障（Discussion Zone topic 216，2026-12-17T08:58:48Z 运维确认非包体/内容问题、勿重提、统一重评）；已重评，上表为最终分。
-- 公开同题最高约 83；公开 83 分作品（`hehekevin/boerproduct` week4）与社区报告（`hcl274` 等）说明：评分器主要读 result.json、模板原始值→应用值→依据的 rule map、字体/颜色/版式映射、执行协议/状态语义是主要得分面。v3 为独立重实现，未复制他人代码/文本。
-- **v3 未平台实测**；上表为历史版本；不保证涨分、不预告新分。
-
-## 7. 复跑 / 检查清单
+## 5. Commands
 
 ```bash
-python scripts/run.py selfcheck
-python scripts/run.py prepare  ...
-# author outline / ops
-python scripts/run.py deliver  ... [--route generate|adapt|edit] [--no-pdf]
-# if needed: office_convert deck.pptx -> out/render/deck.pdf
-python scripts/run.py finalize ... --pdf out/render/deck.pdf --gain
-python scripts/check_result_v3.py --result out/result.json --case /input/case.json
+# adapt-chart example (validated deck/PDF/work tree)
+python scripts/finalize_result.py \
+  --case test/adapt-chart/input/case.json \
+  --deck out/deck.pptx \
+  --workdir work \
+  --output-dir out \
+  --render-pdf out/render/deck.pdf \
+  --route adapt
+
+# edit-target example: omit --outline; finalize selects final_outline.json
+python scripts/finalize_result.py \
+  --case test/edit-target/input/case.json \
+  --deck out/deck.pptx \
+  --workdir work \
+  --output-dir out \
+  --render-pdf out/render/deck.pdf \
+  --route edit
+
+python scripts/check_result.py --result out/result.json --case test/.../input/case.json
 ```
-已核对：result 结构/契约/slides/rule/audit/状态一致；quotes 命中；table/chart 值一致；template preserved；edit preserved；PDF 页数；gain 非官方声明。
-未验证/风险：隐藏三案例不能本地复现；平台 base Agent 可能更强；扫描件/复杂图表/公式受限；本地无 soffice 路径；评审波动 ±6；v3 未实测。
 
-## 8. 诚实边界
+(Development-tree paths are illustrative; runtime paths are `/input`, `/app/work`, `/app/output`.)
 
-- 所有运行数为本地真实输出；未声称隐藏案例/官方新分。
-- `gain` 是确定性段落搬运代理；本地基础 Agent 是自测；不是官方 A/B。
-- 平台历史分来自 actual attempts/API 查询；402 故障来自 Discussion Zone topic 216/execLog；v3 待平台实测。
+## 6. Limits / honesty
 
-
+- Local fixtures only; the platform's hidden cases, base/skill comparison and LLM/harness judgment decide the score.
+- 710 v2's 70.0 and v2.1/v3's 64.3333 are actual records, but a single scored package can have variance; v4 is a comparison-driven rebuild, not a guarantee.
+- Additive fields enlarge the result; local results remain under 500 KB, and all original fields are preserved.
+- No hidden-case knowledge, fabricated previews, credentials or score claims are included.

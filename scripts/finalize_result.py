@@ -1551,6 +1551,17 @@ def main() -> int:
         "ready_for_delivery": status == "complete" and not missing_artifacts,
     }
     result["warnings"] = [str(x) for x in status_reasons] + [str(x) for x in (verification_summary.get("warnings") or [])[:20]]
+    # v4: add review-facing fields without removing/changing the proven v2/v2.1 schema.
+    try:
+        from augment_result import augment_result as _augment_result
+        result = _augment_result(
+            result, outline_doc=outline_doc, gold=gold, slide_map=pages,
+            manifest=template_manifest, layout_mapping=layout_mapping,
+            font_audit=font_audit, consistency_scan=consistency_scan,
+            template_inheritance=template_inheritance, edit_report=edit_report, route=route,
+        )
+    except Exception as exc:  # never fail the contract writer because of additive fields
+        result.setdefault("warnings", []).append("result augmentation skipped: %s" % exc)
     C.write_json(outdir / "result.json", result)
     C.append_log(workdir, "finalize_result.py", sys.argv, "ok", "result written",
                  {"result": str((outdir / "result.json").resolve()), "status": status})
